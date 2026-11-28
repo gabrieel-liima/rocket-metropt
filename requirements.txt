@@ -1,0 +1,10 @@
+# Versões usadas no desenvolvimento (Python 3.12 ou 3.13). Fixadas para reprodutibilidade:
+# a mesma semente dá florestas diferentes em versões diferentes do scikit-learn (main.pdf, B.4).
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pyyaml==6.0.3
+requests==2.34.2
+pytest==9.1.1

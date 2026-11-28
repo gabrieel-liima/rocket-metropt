@@ -1,0 +1,48 @@
+{
+  "leituras_total": 1516948,
+  "periodo": [
+    "2020-02-01 00:00:00",
+    "2020-09-01 03:59:50"
+  ],
+  "fracao_leituras_falha": 0.0197,
+  "conjuntos": {
+    "treino": {
+      "leituras": 887178,
+      "fracao_leituras_falha": 0.0124,
+      "janelas": 29571,
+      "janelas_falha": 371,
+      "prevalencia_janelas": 0.0125,
+      "janelas_mais_de_15_min": 291,
+      "duracao_mediana_min": 9.8,
+      "n_caracteristicas": 84
+    },
+    "publico": {
+      "leituras": 186168,
+      "fracao_leituras_falha": 0.093,
+      "janelas": 6204,
+      "janelas_falha": 579,
+      "prevalencia_janelas": 0.0933,
+      "janelas_mais_de_15_min": 55,
+      "duracao_mediana_min": 9.8,
+      "n_caracteristicas": 84
+    },
+    "privado": {
+      "leituras": 443602,
+      "fracao_leituras_falha": 0.0037,
+      "janelas": 14785,
+      "janelas_falha": 56,
+      "prevalencia_janelas": 0.0038,
+      "janelas_mais_de_15_min": 146,
+      "duracao_mediana_min": 9.8,
+      "n_caracteristicas": 84
+    }
+  },
+  "segundos": 16.7,
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}

@@ -1,0 +1,31 @@
+# Configuração versionada do pipeline da Equipe Rocket (trilha difícil, MetroPT-3).
+# Tudo o que muda o resultado fica aqui; a linha de comando pode sobrescrever campos.
+
+dados:
+  url: https://archive.ics.uci.edu/static/public/791/metropt+3+dataset.zip
+  arquivo_zip: metropt3.zip
+  membro_csv: MetroPT3(AirCompressor).csv
+  # pasta local; a variável de ambiente DADOS_ROCKET tem prioridade
+  pasta: dados
+
+# Os quatro intervalos de falha documentados (todos vazamento de ar), como no curso.
+falhas:
+  - ["2020-04-18 00:00:00", "2020-04-18 23:59:00"]   # F1
+  - ["2020-05-29 23:30:00", "2020-05-30 06:00:00"]   # F2
+  - ["2020-06-05 10:00:00", "2020-06-07 14:30:00"]   # F3 (teste público)
+  - ["2020-07-15 14:30:00", "2020-07-15 19:00:00"]   # F4 (teste privado)
+
+# Divisão oficial do curso: treino < 05/06, público 05/06–30/06, privado >= 01/07.
+divisao:
+  corte_publico: "2020-06-05"
+  corte_privado: "2020-07-01"
+
+# Janelamento oficial: 7 sensores analógicos, 60 leituras (~10 min), passo 30, rótulo "qualquer".
+janelas:
+  sensores: [TP2, TP3, H1, DV_pressure, Reservoirs, Oil_temperature, Motor_current]
+  tamanho: 60
+  passo: 30
+  fs_hz: 0.1
+
+semente: 42
+saida: resultados
