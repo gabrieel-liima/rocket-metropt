@@ -762,6 +762,7 @@ def avaliar(m: dict, c: Conjunto, cfg: dict, eventos: list) -> dict:
 
 def figuras_teste(nome: str, c: Conjunto, scores: dict, alarme_principal: np.ndarray, limiar: float,
                   eventos: list, pasta: Path) -> None:
+    os.environ["MPLBACKEND"] = "Agg"   # figuras em arquivo, também quando chamado de dentro de um notebook
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -816,6 +817,7 @@ def buracos_brutos(caminho_cfg: str, ini: pd.Timestamp, fim: pd.Timestamp, min_s
 def etapa_figuras_eventos(caminho_cfg: str) -> dict:
     """Refaz só as figuras dos eventos a partir dos scores GRAVADOS na execução única (sem recalcular nada):
     linha quebrada nos buracos de mais de 1 h, buracos sombreados, janelas que atravessam buraco vazadas."""
+    os.environ["MPLBACKEND"] = "Agg"   # figuras em arquivo, também quando chamado de dentro de um notebook
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

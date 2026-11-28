@@ -71,6 +71,7 @@ print(subprocess.run([str(PY), "-c", "import platform, numpy, pandas, scipy, skl
 def rodar(*args, ambiente=None):
     """Roda um comando com o Python do ambiente e mostra a saída enquanto ele roda."""
     env = {**os.environ, **(ambiente or {})}
+    env.pop("MPLBACKEND", None)        # o backend do notebook não existe no ambiente do pipeline
     proc = subprocess.Popen([str(PY), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     for linha in proc.stdout:
         print(linha, end="")
