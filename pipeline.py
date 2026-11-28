@@ -852,6 +852,59 @@ def etapa_figuras_eventos(caminho_cfg: str) -> dict:
     return info
 
 
+def etapa_diagnostico_limiar(caminho_cfg: str) -> dict:
+    """Diagnóstico POSTERIOR ao teste (DIAGNOSTICO_LIMIAR.md): não muda o limiar congelado nem a etapa 6."""
+    import joblib
+    cfg = carregar_config(caminho_cfg)
+    cong = json.loads((RAIZ / "CONGELADO.json").read_text(encoding="utf-8"))
+    arq = RAIZ / "resultados" / "congelado" / cong["modelos"]["principal"]["arquivo"]
+    if sha256(arq) != cong["modelos"]["principal"]["sha256"]:
+        raise SystemExit("hash do modelo principal não confere")
+    m = joblib.load(arq)
+    # 1) dias atípicos, só com o treino oficial
+    treino_bruto, _, _ = dividir(_dados_rotulados(str(caminho_cfg)), cfg)
+    d = treino_bruto.set_index("timestamp")
+    carga = (d["Motor_current"] > 5).astype(float)
+    dia = pd.DataFrame({"ciclo": carga.resample("1D").mean(), "leituras": carga.resample("1D").size()})
+    dia = dia[dia["leituras"] >= 1000]
+    atipicos = sorted(dia.index[dia["ciclo"] > 0.40].date)
+    # 2) limiar alternativo: mesmo modelo congelado, referência sem os dias atípicos
+    c = conjuntos(caminho_cfg)["treino"]
+    s_tr = pontuar_operacional(m, c.X)
+    fora = np.isin(c.inicio.date, atipicos) | np.isin(c.fim.date, atipicos)
+    ref_alt = s_tr[(c.y == 0) & ~fora]
+    q = cfg["limiar"]["quantil_normal"]
+    limiares = {"congelado": m["limiar"], "sem_dias_atipicos": float(np.quantile(ref_alt, q))}
+    # 3) as 4 configurações nos testes, com os scores gravados na execução única
+    pasta6 = RAIZ / cfg["saida"] / "etapa6_teste"
+    cj = conjuntos(caminho_cfg)
+    pm, pn = cfg["limiar"]["persistencia_m"], cfg["limiar"]["persistencia_n"]
+    saida = {"aviso": "POSTERIOR AO TESTE; não usado para escolher nada; limiar congelado inalterado",
+             "dias_atipicos": [str(x) for x in atipicos],
+             "janelas_normais_referencia": {"congelado": int((c.y == 0).sum()), "sem_dias_atipicos": int(len(ref_alt))},
+             "limiares": {k: round(v, 6) for k, v in limiares.items()}, "conjuntos": {}}
+    for nome, (ini, fim) in (("publico", cfg["falhas"][2]), ("privado", cfg["falhas"][3])):
+        cc = cj[nome]
+        s = pd.read_csv(pasta6 / f"submissao_{nome}_principal.csv")["score"].to_numpy()
+        ini, fim = pd.Timestamp(ini), pd.Timestamp(fim)
+        linhas = {}
+        for rot_l, lim in limiares.items():
+            for rot_p, persist in (("com_persistencia_3_de_4", True), ("sem_persistencia", False)):
+                acima = s >= lim
+                alarme = com_persistencia(acima, pm, pn) if persist else acima
+                cand = alarme & np.asarray((cc.fim >= ini - pd.Timedelta("24h")) & (cc.fim <= fim))
+                primeiro = cc.fim[cand].min() if cand.any() else None
+                r = resumo_alarmes(alarme, cc.y, cc.inicio)
+                r["antecedencia_min"] = round((ini - primeiro).total_seconds() / 60, 1) if primeiro is not None else None
+                r["primeiro_alarme"] = str(primeiro) if primeiro is not None else None
+                linhas[f"limiar_{rot_l}__{rot_p}"] = r
+        saida["conjuntos"][nome] = linhas
+    pasta = RAIZ / cfg["saida"] / "diagnostico_limiar_posterior"
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "diagnostico_limiar.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    return saida
+
+
 def etapa_teste(caminho_cfg: str, simulacao: bool = False) -> dict:
     """Etapa 6: avaliação ÚNICA dos modelos congelados no teste público e no privado."""
     import joblib
@@ -924,7 +977,8 @@ ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": eta
           "limiar": etapa_limiar,
           "congelar": etapa_congelar,
           "simulacao_teste": lambda c: etapa_teste(c, simulacao=True), "teste": etapa_teste,
-          "figuras_eventos": etapa_figuras_eventos}
+          "figuras_eventos": etapa_figuras_eventos,
+          "diagnostico_limiar": etapa_diagnostico_limiar}
 
 
 def main(argv=None):
