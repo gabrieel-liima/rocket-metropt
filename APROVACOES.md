@@ -47,3 +47,5 @@ feita com apoio de um segundo assistente de IA; li e decidi.
 Etapa 8 — aprovada por Gabriel Vitorio Lima e Lima em 28/11/2026, com
 ajustes no teste de sanidade (versão da aula 5, seção 14) e na redação do 20/05. Revisão feita com
 apoio de um segundo assistente de IA; li e decidi.
+
+Etapas 9 e 10 — aprovadas por Gabriel Vitorio Lima e Lima em 28/11/2026, com ajustes nos slides 5, 6 e 7. Revisão feita com apoio de um segundo assistente de IA; li e decidi.

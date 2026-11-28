@@ -137,6 +137,8 @@ Figuras `zscores_janelas.png`, `fisica_corrente_motor.png` e `sanidade_importanc
 Fonte: `resultados/etapa8_generalizacao_explicacao/sanidade_modelo.json`, figura `sanidade_modelo_real_x_lixo.png`.
 Escolhas registradas antes de calcular (`PLANO_ETAPA8.md`, complemento).
 
+O teste do Random Forest foi **rodado de novo** depois de ajustado para o formato da aula 5, seção 14: comparação pela MDI (`feature_importances_`) e pela permutação com 20 repetições, em vez de 5. O ajuste foi registrado em `PLANO_ETAPA8.md` antes da nova execução (commit 9ade0b1); os números abaixo são os dessa nova execução. O motivo escrito no ajuste estava errado (era um erro de eixo na figura, não quedas degeneradas), e a correção também está registrada em `PLANO_ETAPA8.md`.
+
 | | Modelo real | Modelo "lixo" | Comparação dos perfis |
 |---|---|---|---|
 | Random Forest, bloco A (lixo: rótulos do ajuste embaralhados), PR-AUC na validação de maio | 0.8982 | 0.0074 (acaso 0.0100) | MDI: Spearman 0,001, 0 das 10 maiores em comum; permutação (20 repetições): Spearman 0,012, 2 em comum |

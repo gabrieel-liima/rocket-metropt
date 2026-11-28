@@ -137,7 +137,22 @@ notas(s, "Métodos. O critério foi escrito antes de ver resultados: melhor nota
 s = S[5]
 apresenta_em_branco(s)
 tab = [x for x in s.shapes if x.has_table][0].table
-cel(tab, 0, 1, "PR-AUC (em 1 evento por teste)")
+cel(tab, 3, 0, "Validação (nossa, walk-forward)")
+# o aviso do professor pede matriz, acurácia e AUC: ROC-AUC (secundária) e acurácia visíveis na tabela
+tr_modelo = tab._tbl.tr_lst[5]
+for _ in range(2):
+    tr_modelo.addnext(copy.deepcopy(tr_modelo))
+cel(tab, 6, 0, "ROC-AUC (secundária)")
+cel(tab, 6, 1, "0,998 (púb.) · 0,983 (priv.)")
+cel(tab, 7, 0, "Acurácia no limiar")
+cel(tab, 7, 1, "0,9065 · 0,9962 = \"sempre normal\" (0,9067 · 0,9962)")
+quadro = [x for x in s.shapes if x.has_table][0]
+alt_linha = Inches(0.38)
+for r in tab.rows:
+    r.height = alt_linha
+quadro.height = alt_linha * len(tab.rows)
+tab.rows[7].height = Inches(0.56)
+cel(tab, 0, 1, "PR-AUC (1 evento/teste)")
 cel(tab, 1, 1, "0,285")
 cel(tab, 2, 1, "0,956")
 cel(tab, 3, 1, "0,30 (maio) · 0,19 (abril)*")
@@ -150,7 +165,9 @@ figura(s, "slide6_matrizes_confusao.png", 6.4, 2.55, 6.35, 4.2,
 notas(s, "Resultados. Na ordenação, o modelo vai muito bem: 0,285 no privado, 75 vezes o acaso (0,004) e 4,6 vezes o "
          "Random Forest do professor (0,062). Tudo em 1 evento por teste. Mas no limiar congelado não houve nenhum "
          "alarme nos eventos: a acurácia ficou igual à de 'sempre normal'. Teste avaliado uma única vez, depois de "
-         "congelar o modelo, com hashes no log.")
+         "congelar o modelo, com hashes no log. A métrica principal é a PR-AUC, porque com 0,38% de falhas a ROC-AUC "
+         "e a acurácia ficam altas sem dizer muito: ROC-AUC 0,983 no privado, e acurácia 0,9962, igual à de dizer "
+         "sempre 'normal'.")
 
 # ---- slide 7: generalização
 s = S[6]
@@ -158,15 +175,18 @@ apresenta_em_branco(s)
 remover(s, [6, 7, 8, 9, 10, 11, 12, 13, 14])   # os cartões de número viram a figura local x honesto
 figura(s, "slide7_local_x_honesto.png", 0.55, 2.55, 6.65, 2.5,
        "PR-AUC reponderada para 1%: validação abril 0,19 e maio 0,30; teste público 0,71 e privado 0,50; alarme nos eventos de teste: não")
-put(sh(s, 17), "O limiar fixo do treino foi inflado por dias atípicos (prováveis vazamentos não registrados). "
-               "No verão, o F4 afasta menos o compressor do normal: score máx. 0,62 < limiar 0,64")
+put(sh(s, 17), ["F3: dias atípicos do treino inflaram o limiar; sem eles, detectaria com 9–16 h de atraso.",
+               "F4: isso não explica (score máx. 0,6225 < 0,628, o limiar sem dias atípicos). Hipótese: o "
+               "vazamento de julho afasta menos o compressor do normal"])
 put(sh(s, 20), ["Sem as 16 \"suspeitas\" de atalho → privado 0,285 → 0,172: eram sinal",
                 "Sem o nível do óleo → 0,247: não era atalho (aula 5, seção 15)",
                 "Limiar sem dias atípicos / sem persistência (após o teste) → F3 com 9–16 h de atraso; F4 continua sem alarme"])
 notas(s, "Generalização. A ordenação se manteve no evento novo (0,50 reponderado, contra 0,19–0,30 na validação), "
-         "mas a decisão falhou: o limiar congelado não disparou no F3 nem no F4. Hipótese: o limiar foi inflado por "
-         "dias atípicos do treino, e o F4 de verão é mais fraco. Testamos depois do teste, declarado: tirar os dias "
-         "atípicos detectaria o F3 com horas de atraso, mas não o F4. As variantes 'sem atalho' pioraram.")
+         "mas a decisão falhou: o limiar congelado não disparou no F3 nem no F4. São duas explicações diferentes. "
+         "F3: o limiar foi inflado por dias atípicos do treino; sem eles (teste feito depois, declarado), o F3 seria "
+         "detectado com 9 a 16 h de atraso. F4: isso não explica, porque o score máximo do F4 (0,6225) fica abaixo "
+         "até do limiar sem dias atípicos (0,628). Para o F4, a hipótese é que o vazamento de julho afasta menos o "
+         "compressor do normal. As variantes 'sem atalho' pioraram.")
 
 # ---- slide 8: explicabilidade
 s = S[7]
@@ -181,13 +201,19 @@ figura(s, "slide8_corrente_motor.png", 0.55, 2.55, 6.6, 4.2,
        "Corrente do motor nas 3 h até a janela: normal liga e desliga (6% em carga, 5 partidas); no F4 fica acima de 5 A o tempo todo (100%, 2 partidas)")
 put(sh(s, 10), "15/07 17:44, a mais suspeita do F4: score 0,622 < limiar 0,638 (não alarmou); real: falha")
 put(sh(s, 12), "Centroide espectral do óleo (z 9,4), do TP3 (5,6) e dos reservatórios (5,4)")
-put(sh(s, 14), "Sim: 100% em carga, 2 partidas em 2 h (normal típica: 6%, 5). Sem ciclos, o espectro muda")
-put(sh(s, 16), "RF passa (0,898 → 0,007); IF \"lixo\" quase empata (0,272)")
+put(sh(s, 14), "Sim: 100% em carga, 2 partidas em 2 h (normal: 6%, 5)")
+for sid in (15, 16):   # o campo "físico" ficou com 1 linha: sobe o bloco da sanidade, que agora tem 2
+    sh(s, sid).top -= Inches(0.35)
+put(sh(s, 16), "RF passa (0,898 → 0,007); IF \"lixo\" quase empata (0,272): o IF mostra o extremo; "
+               "quem sustenta é o teste físico")
 notas(s, "Explicabilidade. Atenção: esta janela NÃO disparou (score 0,622, abaixo do limiar 0,638); é a mais suspeita do F4. A janela de maior score no F4: as características mais afastadas do normal são os "
          "centroides espectrais do óleo, do TP3 e dos reservatórios. Na figura, o porquê: num vazamento o compressor "
          "fica em carga o tempo todo, sem o liga-desliga, e os sinais perdem a oscilação lenta. Os z-scores não usam "
          "rótulo; se sustentam pelo teste físico. Teste de sanidade da aula: o Random Forest passa; no Isolation "
-         "Forest, um detector 'lixo' quase empata, então a importância descreve o que é extremo nos dados. Relatamos.")
+         "Forest, um detector 'lixo' quase empata, então a importância descreve o que é extremo nos dados. Relatamos. "
+         "Se perguntarem se a explicação vale: o Isolation Forest aponta o que é extremo nos dados; quem sustenta a "
+         "explicação é o teste físico: 100% do tempo em carga e 2 partidas em 2 h, contra 6% e 5 partidas numa "
+         "janela normal. Um vazamento faz exatamente isso: o compressor não consegue encher e não desliga.")
 
 # ---- slide 9: encerramento
 s = S[8]
