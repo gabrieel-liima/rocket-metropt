@@ -976,6 +976,268 @@ def etapa_teste(caminho_cfg: str, simulacao: bool = False) -> dict:
     return saida
 
 
+# ------------------------------------------------------------------ generalização e explicabilidade (etapa 8)
+def _fisica_janela(caminho_cfg: str, ini: pd.Timestamp, fim: pd.Timestamp) -> dict:
+    """Ciclo de trabalho e partidas do compressor na janela e nas 2 h anteriores (leituras brutas)."""
+    d = _dados_rotulados(str(caminho_cfg))
+    def medir(a, b):
+        mc = d.loc[(d["timestamp"] >= a) & (d["timestamp"] <= b), "Motor_current"].to_numpy()
+        em = mc > 5
+        return {"leituras": int(len(mc)), "ciclo_de_trabalho": round(float(em.mean()), 3) if len(mc) else None,
+                "partidas": int((em[1:] & ~em[:-1]).sum())}
+    return {"janela": medir(ini, fim), "2h_antes": medir(fim - pd.Timedelta("2h"), fim)}
+
+
+def _fisica_referencia(caminho_cfg: str, cfg: dict) -> dict:
+    """Medianas das janelas normais do treino (janela) e dos blocos de 2 h sem falha (contexto)."""
+    tr, _, _ = dividir(_dados_rotulados(str(caminho_cfg)), cfg)
+    L, S = cfg["janelas"]["tamanho"], cfg["janelas"]["passo"]
+    J = janelar(tr["Motor_current"].to_numpy() > 5, L, S)
+    yj = janelar(tr["falha"].to_numpy(), L, S).max(1) == 0
+    blocos = tr.set_index("timestamp")
+    em = (blocos["Motor_current"] > 5).astype(int)
+    b2 = pd.DataFrame({"ciclo": em.resample("2h").mean(), "partidas": em.diff().clip(lower=0).resample("2h").sum(),
+                       "falha": blocos["falha"].resample("2h").max(), "n": em.resample("2h").size()})
+    b2 = b2[(b2["falha"] == 0) & (b2["n"] >= 600)]
+    return {"janela": {"ciclo_de_trabalho": round(float(np.median(J[yj].mean(1))), 3),
+                       "partidas": float(np.median((J[yj][:, 1:] & ~J[yj][:, :-1]).sum(1)))},
+            "2h_antes": {"ciclo_de_trabalho": round(float(b2["ciclo"].median()), 3),
+                         "partidas": float(b2["partidas"].median())}}
+
+
+def _zscores(m_if, x: pd.Series, n: int = 10) -> dict:
+    z = (x[m_if.media_.index] - m_if.media_) / m_if.desvio_
+    z = z.reindex(z.abs().sort_values(ascending=False).index)[:n]
+    return {k: round(float(v), 2) for k, v in z.items()}
+
+
+def etapa_explicacao(caminho_cfg: str) -> dict:
+    """Etapa 8 (PLANO_ETAPA8.md): análise das execuções congeladas; nada substitui o modelo nem o limiar."""
+    import copy
+    import joblib
+    cfg = carregar_config(caminho_cfg)
+    res = RAIZ / cfg["saida"]
+    pasta = res / "etapa8_generalizacao_explicacao"
+    pasta.mkdir(parents=True, exist_ok=True)
+    cong = json.loads(arquivo_congelado(cfg).read_text(encoding="utf-8"))
+    arq = pasta_modelos(cfg) / cong["modelos"]["principal"]["arquivo"]
+    if sha256(arq) != cong["modelos"]["principal"]["sha256"]:
+        raise SystemExit("hash do modelo principal não confere")
+    m = joblib.load(arq)
+    cj = conjuntos(caminho_cfg)
+    tr = cj["treino"]
+    alvo = cfg["validacao"]["prevalencia_comum"]
+    saida = {"aviso": "Análise das execuções congeladas: nenhum modelo substitui o principal; o limiar não muda."}
+
+    # 1) auditoria: sorteio x walk-forward
+    wf = json.loads((res / "etapa3_walkforward" / "walkforward.json").read_text(encoding="utf-8"))["resultados"]
+    aud = {"isolation_forest": [], "random_forest": [], "contaminacao": []}
+    n = len(tr.y)
+    for s in cfg["validacao"]["sementes"]:
+        rng = np.random.default_rng(s)
+        val = np.zeros(n, bool)
+        val[rng.choice(n, int(round(0.2 * n)), replace=False)] = True
+        aj = ~val
+        viz = np.zeros(n, bool)
+        viz[1:] |= aj[:-1]
+        viz[:-1] |= aj[1:]
+        aud["contaminacao"].append(float(viz[val].mean()))
+        k = copy.deepcopy(cfg); k["semente"] = s
+        for alg in ("isolation_forest", "random_forest"):
+            sc = pontuar(treinar(alg, tr.X[aj], tr.y[aj], k), tr.X[val])
+            aud[alg].append(pr_auc_reponderada(tr.y[val], sc, alvo))
+    saida["auditoria"] = {
+        "contaminacao_media": round(float(np.mean(aud["contaminacao"])), 4),
+        "sorteio_reponderada": {a: {"media": round(float(np.mean(aud[a])), 4), "min": round(min(aud[a]), 4),
+                                    "max": round(max(aud[a]), 4)} for a in ("isolation_forest", "random_forest")},
+        "walkforward_bloco_A_reponderada": {a: wf[a]["A"]["reponderada"] for a in ("isolation_forest", "random_forest")},
+        "walkforward_nota_pior_bloco": {a: wf[a]["nota_pior_bloco"] for a in ("isolation_forest", "random_forest")}}
+
+    # 2) número local x número honesto
+    lim = json.loads((res / "etapa5_limiar" / "limiar_e_desempate.json").read_text(encoding="utf-8"))["resultados"]
+    mt = json.loads((res / "etapa6_teste" / "metricas_teste.json").read_text(encoding="utf-8"))["conjuntos"]
+    saida["local_x_honesto"] = {
+        "validacao_bloco_A": {"pr_auc_reponderada": wf["isolation_forest"]["A"]["reponderada"]["media"],
+                              "evento_detectado_sementes": lim["isolation_forest"]["A"]["evento_detectado_em_quantas_sementes"]},
+        "validacao_bloco_B": {"pr_auc_reponderada": wf["isolation_forest"]["B"]["reponderada"]["media"],
+                              "evento_detectado_sementes": lim["isolation_forest"]["B"]["evento_detectado_em_quantas_sementes"]},
+        **{f"teste_{c}": {"pr_auc": mt[c]["modelos"]["principal"]["pr_auc"],
+                          "pr_auc_reponderada": mt[c]["modelos"]["principal"]["pr_auc_reponderada_1pct"],
+                          "evento_detectado": mt[c]["modelos"]["principal"]["eventos"][0]["detectado"],
+                          "janelas_de_falha": mt[c]["janelas_falha"]} for c in ("publico", "privado")}}
+
+    # 3) janelas concretas: maior score dentro do evento, sem buraco (duração <= 15 min)
+    ref_fis = _fisica_referencia(caminho_cfg, cfg)
+    saida["referencia_fisica_normal"] = ref_fis
+    janelas = {}
+    s_priv = pd.read_csv(res / "etapa6_teste" / "submissao_privado_principal.csv")["score"].to_numpy()
+    s_tr = pontuar_operacional(m, tr.X)
+    for rot, c, s, (ini, fim) in (("F4_privado", cj["privado"], s_priv, cfg["falhas"][3]),
+                                  ("F2_maio", tr, s_tr, cfg["falhas"][1])):
+        ini, fim = pd.Timestamp(ini), pd.Timestamp(fim)
+        ok = (c.y == 1) & (c.duracao_min <= 15) & np.asarray((c.inicio >= ini - pd.Timedelta("10min")) & (c.fim <= fim + pd.Timedelta("10min")))
+        i = int(np.flatnonzero(ok)[np.argmax(s[ok])])
+        janelas[rot] = {"inicio": str(c.inicio[i]), "fim": str(c.fim[i]), "score": round(float(s[i]), 4),
+                        "limiar_congelado": round(m["limiar"], 4), "acima_do_limiar": bool(s[i] >= m["limiar"]),
+                        "zscores_top10": _zscores(m["if"], c.X.iloc[i]),
+                        "fisica": _fisica_janela(caminho_cfg, c.inicio[i], c.fim[i])}
+    # janela normal típica (para a figura): a de score mais próximo da mediana dos scores normais do treino
+    norm = np.flatnonzero((tr.y == 0) & (tr.duracao_min <= 15))
+    it = int(norm[np.argmin(np.abs(s_tr[norm] - np.median(s_tr[norm])))])
+    janelas["normal_tipica"] = {"inicio": str(tr.inicio[it]), "fim": str(tr.fim[it]), "score": round(float(s_tr[it]), 4),
+                                "fisica": _fisica_janela(caminho_cfg, tr.inicio[it], tr.fim[it])}
+
+    # 4) alarme falso de 20/05 com o modelo do bloco A (20/05 fora da amostra)
+    b = cfg["validacao"]["blocos"]["A"]
+    aj, va, _ = separar_ajuste_validacao(tr, b["inicio_validacao"], b["fim_validacao"], cfg["validacao"]["folga_janelas"])
+    m_a = treinar("isolation_forest", tr.X[aj], tr.y[aj], cfg)
+    s_a = pontuar(m_a, tr.X)
+    d20 = np.flatnonzero(va & (tr.y == 0) & (tr.duracao_min <= 15) & (np.asarray(tr.inicio.date) == pd.Timestamp("2020-05-20").date()))
+    j = int(d20[np.argmax(s_a[d20])])
+    normais_va = va & (tr.y == 0)
+    janelas["alarme_falso_20_05"] = {
+        "modelo": "Isolation Forest do bloco A (ajuste até 30/04, semente 42)", "inicio": str(tr.inicio[j]),
+        "fim": str(tr.fim[j]), "score": round(float(s_a[j]), 4),
+        "posicao_entre_normais_da_validacao": int((s_a[normais_va] > s_a[j]).sum()) + 1,
+        "normais_na_validacao": int(normais_va.sum()),
+        "zscores_top10": _zscores(m_a, tr.X.iloc[j]), "fisica": _fisica_janela(caminho_cfg, tr.inicio[j], tr.fim[j])}
+    saida["janelas"] = janelas
+
+    # 5) teste de sanidade: importância por permutação no privado, rótulos verdadeiros x embaralhados
+    pv = cj["privado"]
+    y_emb = np.random.default_rng(0).permutation(pv.y)
+    imp_v = importancia_permutacao(m["if"], pv.X, pv.y, 5, cfg["semente"])
+    imp_e = importancia_permutacao(m["if"], pv.X, y_emb, 5, cfg["semente"])
+    imp_v.to_csv(pasta / "importancia_privado_rotulos_verdadeiros.csv", index=False)
+    imp_e.to_csv(pasta / "importancia_privado_rotulos_embaralhados.csv", index=False)
+    juntos = imp_v.merge(imp_e, on="caracteristica", suffixes=("_verdadeiro", "_embaralhado"))
+    from scipy.stats import spearmanr
+    saida["sanidade"] = {
+        "pr_auc_base": {"verdadeiro": round(float(imp_v["pr_auc_base"].iloc[0]), 4),
+                        "embaralhado": round(float(imp_e["pr_auc_base"].iloc[0]), 4)},
+        "maior_queda": {"verdadeiro": round(float(imp_v["queda_media"].max()), 4),
+                        "embaralhado": round(float(imp_e["queda_media"].abs().max()), 4)},
+        "top10_verdadeiro": imp_v.head(10)[["caracteristica", "queda_media", "desvio"]].round(4).to_dict("records"),
+        "top10_embaralhado": imp_e.head(10)[["caracteristica", "queda_media", "desvio"]].round(4).to_dict("records"),
+        "spearman_entre_as_listas": round(float(spearmanr(juntos["queda_media_verdadeiro"], juntos["queda_media_embaralhado"])[0]), 3),
+        "top10_em_comum": int(len(set(imp_v.head(10)["caracteristica"]) & set(imp_e.head(10)["caracteristica"])))}
+
+    # 6) variantes no privado e no público
+    saida["variantes"] = {c: {nm: {k: mt[c]["modelos"][nm][k] for k in ("pr_auc", "pr_auc_reponderada_1pct", "roc_auc")}
+                              for nm in mt[c]["modelos"]} for c in ("publico", "privado")}
+    saida["versoes"] = versoes()
+    (pasta / "explicacao.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    figuras_etapa8(caminho_cfg, saida, pasta)
+    return {k: saida[k] for k in ("auditoria", "local_x_honesto", "sanidade")}
+
+
+def figuras_etapa8(caminho_cfg: str, r: dict, pasta: Path) -> None:
+    os.environ["MPLBACKEND"] = "Agg"   # figuras em arquivo, também quando chamado de dentro de um notebook
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    AZUL, LARANJA, AQUA, CINZA, CRITICO = "#2a78d6", "#eb6834", "#1baf7a", "#898781", "#d03b3b"
+    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.titlelocation": "left",
+                         "axes.titleweight": "bold", "axes.titlesize": 11, "font.size": 10})
+
+    # (a) auditoria
+    a = r["auditoria"]
+    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+    rot = ["Isolation Forest", "Random Forest"]
+    sor = [a["sorteio_reponderada"][k]["media"] for k in ("isolation_forest", "random_forest")]
+    wfa = [a["walkforward_bloco_A_reponderada"][k]["media"] for k in ("isolation_forest", "random_forest")]
+    yy = np.arange(2)
+    ax.barh(yy + 0.2, sor, 0.36, color=LARANJA, label="sorteio de janelas (vazado)")
+    ax.barh(yy - 0.2, wfa, 0.36, color=AZUL, label="walk-forward, bloco A (maio)")
+    for i in range(2):
+        ax.text(sor[i] + 0.01, i + 0.2, f"{sor[i]:.3f}", va="center", fontsize=9)
+        ax.text(wfa[i] + 0.01, i - 0.2, f"{wfa[i]:.3f}", va="center", fontsize=9)
+    ax.set_yticks(yy, rot); ax.set_xlim(0, 1.1); ax.set_xlabel("PR-AUC reponderada para 1% (média de 5 sementes)")
+    ax.set_title(f"O sorteio infla a nota: {a['contaminacao_media']:.0%} das janelas de validação têm vizinha no ajuste")
+    ax.legend(frameon=False, fontsize=8.5, loc="lower right")
+    fig.tight_layout(); fig.savefig(pasta / "auditoria_sorteio_x_walkforward.png", dpi=150); plt.close(fig)
+
+    # (b) local x honesto
+    lh = r["local_x_honesto"]
+    nomes = ["validação\nabril (F1)", "validação\nmaio (F2)", "teste público\njunho (F3)", "teste privado\njulho (F4)"]
+    vals = [lh["validacao_bloco_B"]["pr_auc_reponderada"], lh["validacao_bloco_A"]["pr_auc_reponderada"],
+            lh["teste_publico"]["pr_auc_reponderada"], lh["teste_privado"]["pr_auc_reponderada"]]
+    det = [f"{lh['validacao_bloco_B']['evento_detectado_sementes']} de 5 sementes",
+           f"{lh['validacao_bloco_A']['evento_detectado_sementes']} de 5 sementes",
+           "não" if not lh["teste_publico"]["evento_detectado"] else "sim",
+           "não" if not lh["teste_privado"]["evento_detectado"] else "sim"]
+    fig, ax = plt.subplots(figsize=(7.6, 3.6))
+    cores = [AZUL, AZUL, LARANJA, LARANJA]
+    ax.bar(range(4), vals, 0.55, color=cores)
+    for i, v in enumerate(vals):
+        ax.text(i, v + 0.02, f"{v:.3f}", ha="center", fontsize=9)
+        ax.text(i, -0.17, f"alarme no evento:\n{det[i]}", ha="center", va="top", fontsize=8.5,
+                color=CRITICO if det[i] == "não" else "black")
+    ax.set_xticks(range(4), nomes, fontsize=8.5); ax.set_ylim(0, 1); ax.set_ylabel("PR-AUC reponderada para 1%")
+    ax.set_title("A ordenação se manteve (em 1 evento por teste); a decisão no limiar congelado falhou")
+    ax.text(0.5, 0.93, "número local (validação)", transform=ax.get_xaxis_transform(), ha="center", fontsize=8.5, color=CINZA)
+    ax.text(2.5, 0.93, "número honesto (teste)", transform=ax.get_xaxis_transform(), ha="center", fontsize=8.5, color=CINZA)
+    fig.subplots_adjust(bottom=0.32, left=0.1, right=0.98, top=0.88)
+    fig.savefig(pasta / "local_x_honesto.png", dpi=150); plt.close(fig)
+
+    # (c) z-scores das janelas concretas
+    js = r["janelas"]
+    fig, axs = plt.subplots(1, 3, figsize=(13, 4.2))
+    for ax, chave, tit, cor in ((axs[0], "F4_privado", "Maior score no F4 (julho, teste privado)", CRITICO),
+                                (axs[1], "F2_maio", "Maior score no F2 (maio, treino)", CRITICO),
+                                (axs[2], "alarme_falso_20_05", "Alarme falso: 20/05 (sem falha registrada)", CINZA)):
+        z = js[chave]["zscores_top10"]
+        k = list(z)[::-1]
+        ax.barh(range(len(k)), [z[x] for x in k], color=[AZUL if z[x] > 0 else LARANJA for x in k])
+        ax.set_yticks(range(len(k)), k, fontsize=8)
+        ax.axvline(0, color=CINZA, lw=0.8)
+        f = js[chave]["fisica"]
+        ax.set_title(f"{tit}\n{js[chave]['inicio'][5:16]} · score {js[chave]['score']} · em carga "
+                     f"{f['janela']['ciclo_de_trabalho']:.0%} · {f['2h_antes']['partidas']} partidas em 2 h",
+                     fontsize=9.5)
+        ax.set_xlabel("z (desvios da média das janelas normais)")
+    fig.suptitle("O que pesou: z-scores das 10 características mais afastadas do normal "
+                 "(azul = acima da média, laranja = abaixo)", x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(); fig.savefig(pasta / "zscores_janelas.png", dpi=150); plt.close(fig)
+
+    # (d) física: corrente do motor nas 3 h até o fim de cada janela
+    d = _dados_rotulados(str(caminho_cfg))
+    fig, axs = plt.subplots(4, 1, figsize=(10, 7.4), sharey=True)
+    for ax, chave, tit in ((axs[0], "normal_tipica", "Janela normal típica"),
+                           (axs[1], "F2_maio", "F2 (maio)"), (axs[2], "F4_privado", "F4 (julho)"),
+                           (axs[3], "alarme_falso_20_05", "20/05, alarme falso (sem falha registrada)")):
+        fim = pd.Timestamp(js[chave]["fim"]); ini = pd.Timestamp(js[chave]["inicio"])
+        t = d[(d["timestamp"] >= fim - pd.Timedelta("3h")) & (d["timestamp"] <= fim)]
+        ax.plot(t["timestamp"], t["Motor_current"], color=AZUL, lw=0.8)
+        ax.axvspan(ini, fim, color=AQUA, alpha=0.2, lw=0)
+        ax.axhline(5, color=CINZA, ls="--", lw=0.8)
+        f = js[chave]["fisica"]["2h_antes"]
+        ax.set_title(f"{tit}: em carga {f['ciclo_de_trabalho']:.0%} das 2 h antes, {f['partidas']} partidas", fontsize=9.5)
+        ax.set_ylabel("corrente (A)")
+        import matplotlib.dates as mdates
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%d/%m %H:%M"))
+    axs[0].text(1.0, 1.02, "faixa verde = a janela explicada · tracejado = 5 A (em carga)", transform=axs[0].transAxes,
+                ha="right", fontsize=8, color=CINZA)
+    fig.suptitle("Vazamento = compressor em carga contínua, quase sem partidas (3 h até o fim da janela)",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(); fig.savefig(pasta / "fisica_corrente_motor.png", dpi=150); plt.close(fig)
+
+    # (e) sanidade
+    s = r["sanidade"]
+    fig, axs = plt.subplots(1, 2, figsize=(11, 3.8), sharex=True)
+    for ax, chave, tit, cor in ((axs[0], "top10_verdadeiro", "Rótulos verdadeiros", AZUL),
+                                (axs[1], "top10_embaralhado", "Rótulos embaralhados (teste de sanidade)", CINZA)):
+        t = s[chave][::-1]
+        ax.barh(range(len(t)), [x["queda_media"] for x in t], xerr=[x["desvio"] for x in t], color=cor)
+        ax.set_yticks(range(len(t)), [x["caracteristica"] for x in t], fontsize=8)
+        ax.set_title(f"{tit}: PR-AUC base {s['pr_auc_base']['verdadeiro' if cor == AZUL else 'embaralhado']}", fontsize=9.5)
+        ax.set_xlabel("queda da PR-AUC ao embaralhar a característica")
+    fig.suptitle(f"Com rótulos embaralhados, a explicação some (maior queda {s['maior_queda']['embaralhado']} contra "
+                 f"{s['maior_queda']['verdadeiro']}; Spearman {s['spearman_entre_as_listas']})",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(); fig.savefig(pasta / "sanidade_importancia.png", dpi=150); plt.close(fig)
+
+
 # ------------------------------------------------------------------ um comando + reprodução (etapa 7)
 SEQUENCIA = ("dados", "validacao", "walkforward", "diagnostico", "variante_oleo", "limiar", "congelar", "teste")
 
@@ -1072,6 +1334,7 @@ ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": eta
           "simulacao_teste": lambda c: etapa_teste(c, simulacao=True), "teste": etapa_teste,
           "figuras_eventos": etapa_figuras_eventos,
           "diagnostico_limiar": etapa_diagnostico_limiar,
+          "explicacao": etapa_explicacao,
           "tudo": etapa_tudo, "comparar_reproducao": etapa_comparar_reproducao}
 
 
