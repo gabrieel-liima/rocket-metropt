@@ -39,3 +39,7 @@ decidi.
 
 Etapa 7 — execução no Colab feita por Gabriel Vitorio Lima e Lima em 28/11/2026: sem erros; métricas e limiares iguais aos oficiais; sha256 dos modelos diferente
 (investigado no item 1). Revisão com apoio de um segundo assistente de IA; li e decidi.
+
+Etapa 7 — aprovada por Gabriel Vitorio Lima e Lima em 28/11/2026. Execução final no Colab clonando do GitHub: 0 erros; modelos equivalentes (maior diferença de
+score 1,11e-16, medida no Colab); sha256 diferente entre máquinas, como investigado. Revisão
+feita com apoio de um segundo assistente de IA; li e decidi.

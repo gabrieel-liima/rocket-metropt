@@ -12,7 +12,7 @@ Integrantes: Gabriel Vitorio Lima e Lima, Danilo Cunha e James Sousa · Séries 
 
 ### Como rodar (Google Colab)
 1. Envie este notebook ao Colab e use **Ambiente de execução → Executar tudo**.
-2. Na primeira célula, preencha **REPO_URL** com o endereço do repositório no GitHub. Alternativa: deixe vazio e envie o arquivo `rocket-metropt.zip` quando a célula pedir.
+2. A primeira célula clona o repositório da equipe (**REPO_URL**, já preenchido: https://github.com/gabrieel-liima/rocket-metropt). Alternativa: deixe vazio e envie o arquivo `rocket-metropt.zip` quando a célula pedir.
 3. A execução completa leva cerca de 15 minutos: cria um ambiente com as versões exatas das bibliotecas (sem reiniciar o Colab), baixa os dados da UCI, roda os testes e o pipeline inteiro, e compara com a execução oficial.
 
 ### O que este notebook é, e o que não é
@@ -23,8 +23,8 @@ Integrantes: Gabriel Vitorio Lima e Lima, Danilo Cunha e James Sousa · Séries 
 
 code(r'''
 # @title 1. Projeto: clonar do GitHub (REPO_URL) ou, como alternativa, enviar o zip
-REPO_URL = ""  # @param {type:"string"}
-# Ex.: https://github.com/SEU-USUARIO/rocket-metropt.git  (vazio = enviar rocket-metropt.zip)
+REPO_URL = "https://github.com/gabrieel-liima/rocket-metropt"  # @param {type:"string"}
+# Repositório público da equipe. Vazio = enviar rocket-metropt.zip.
 import os, sys, subprocess, zipfile, json
 from pathlib import Path
 

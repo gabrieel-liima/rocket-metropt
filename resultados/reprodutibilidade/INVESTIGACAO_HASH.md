@@ -37,4 +37,7 @@ número de ponto flutuante.
 
 **Consequência.** "Byte a byte" vale na mesma máquina. Entre máquinas, o que define a reprodução são os scores
 idênticos janela a janela (|Δ| ≤ 1e-9), os limiares e as métricas: é o nível 1 da comparação do notebook. A
-diferença máxima no Colab real é medida pela própria comparação, na execução final.
+diferença máxima no Colab real foi medida na execução final (Gabriel, 28/11/2026, clonando do GitHub no commit
+`b96b21c`, `notebooks/rocket_metropt_entregue.ipynb`): **1,11e-16** nas submissões e **0** com os dois modelos
+pontuando as mesmas janelas, o mesmo resultado da simulação. Nível 1 (modelos equivalentes): True. Nível 2
+(byte a byte): False, como esperado.
