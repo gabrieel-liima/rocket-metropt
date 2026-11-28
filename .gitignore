@@ -2,3 +2,5 @@ dados/
 __pycache__/
 *.parcial
 .ipynb_checkpoints/
+resultados_reproducao/
+venv/

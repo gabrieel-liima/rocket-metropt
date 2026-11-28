@@ -40,7 +40,17 @@ def carregar_config(caminho: str | Path) -> dict:
     for chave in ("dados", "falhas", "divisao", "janelas", "semente", "saida"):
         if chave not in cfg:
             raise SystemExit(f"Configuração incompleta: falta a chave '{chave}' em {caminho}")
+    cfg["saida"] = os.environ.get("ROCKET_SAIDA", cfg["saida"])   # reprodução numa pasta separada
     return cfg
+
+
+def arquivo_congelado(cfg: dict) -> Path:
+    """CONGELADO.json oficial fica na raiz; numa reprodução (ROCKET_SAIDA), fica dentro da pasta dela."""
+    return RAIZ / "CONGELADO.json" if cfg["saida"] == "resultados" else RAIZ / cfg["saida"] / "CONGELADO.json"
+
+
+def pasta_modelos(cfg: dict) -> Path:
+    return RAIZ / cfg["saida"] / "congelado"
 
 
 def pasta_dados(cfg: dict) -> Path:
@@ -664,7 +674,7 @@ def etapa_congelar(caminho_cfg: str) -> dict:
     registro["versoes"] = versoes()
     registro["regra_anti_troca"] = ("O principal é o escolhido pelo critério na validação; as variantes só testam "
                                     "hipóteses e não o substituem, mesmo que vão melhor no privado.")
-    (RAIZ / "CONGELADO.json").write_text(json.dumps(registro, indent=2, ensure_ascii=False), encoding="utf-8")
+    arquivo_congelado(cfg).write_text(json.dumps(registro, indent=2, ensure_ascii=False), encoding="utf-8")
     return registro
 
 
@@ -687,13 +697,13 @@ def _fontes(codigo: str) -> dict:
 def conferir_congelamento(caminho_cfg: str) -> dict:
     """Recusa rodar se qualquer coisa que define o score mudou desde o congelamento."""
     import subprocess
-    arq = RAIZ / "CONGELADO.json"
+    arq = arquivo_congelado(carregar_config(caminho_cfg))
     if not arq.exists():
         raise SystemExit("CONGELADO.json não existe: congele antes (etapa 5).")
     cong = json.loads(arq.read_text(encoding="utf-8"))
     log = []
     for nome, info in cong["modelos"].items():
-        arq_m = RAIZ / "resultados" / "congelado" / info["arquivo"]
+        arq_m = pasta_modelos(carregar_config(caminho_cfg)) / info["arquivo"]
         h = sha256(arq_m) if arq_m.exists() else "arquivo ausente"
         if h != info["sha256"]:
             raise SystemExit(f"hash do modelo {nome} não confere: {h} != {info['sha256']}")
@@ -810,7 +820,7 @@ def etapa_figuras_eventos(caminho_cfg: str) -> dict:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     cfg = carregar_config(caminho_cfg)
-    cong = json.loads((RAIZ / "CONGELADO.json").read_text(encoding="utf-8"))
+    cong = json.loads(arquivo_congelado(cfg).read_text(encoding="utf-8"))
     limiar = cong["modelos"]["principal"]["limiar"]
     pasta = RAIZ / cfg["saida"] / "etapa6_teste"
     cj = conjuntos(caminho_cfg)
@@ -856,8 +866,8 @@ def etapa_diagnostico_limiar(caminho_cfg: str) -> dict:
     """Diagnóstico POSTERIOR ao teste (DIAGNOSTICO_LIMIAR.md): não muda o limiar congelado nem a etapa 6."""
     import joblib
     cfg = carregar_config(caminho_cfg)
-    cong = json.loads((RAIZ / "CONGELADO.json").read_text(encoding="utf-8"))
-    arq = RAIZ / "resultados" / "congelado" / cong["modelos"]["principal"]["arquivo"]
+    cong = json.loads(arquivo_congelado(cfg).read_text(encoding="utf-8"))
+    arq = pasta_modelos(cfg) / cong["modelos"]["principal"]["arquivo"]
     if sha256(arq) != cong["modelos"]["principal"]["sha256"]:
         raise SystemExit("hash do modelo principal não confere")
     m = joblib.load(arq)
@@ -923,7 +933,7 @@ def etapa_teste(caminho_cfg: str, simulacao: bool = False) -> dict:
     if sujo and not simulacao:
         raise SystemExit("pipeline.py ou config/ com alterações não registradas: faça o commit antes.")
     head = subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    modelos = {n: joblib.load(RAIZ / "resultados/congelado" / i["arquivo"]) for n, i in conf["congelado"]["modelos"].items()}
+    modelos = {n: joblib.load(pasta_modelos(cfg) / i["arquivo"]) for n, i in conf["congelado"]["modelos"].items()}
     pasta.mkdir(parents=True, exist_ok=True)
     if simulacao:   # teste do código no bloco A da validação, com modelos treinados só no ajuste
         c = conjuntos(caminho_cfg)["treino"]
@@ -964,6 +974,53 @@ def etapa_teste(caminho_cfg: str, simulacao: bool = False) -> dict:
     return saida
 
 
+# ------------------------------------------------------------------ um comando + reprodução (etapa 7)
+SEQUENCIA = ("dados", "validacao", "walkforward", "diagnostico", "variante_oleo", "limiar", "congelar", "teste")
+
+
+def etapa_tudo(caminho_cfg: str) -> dict:
+    """O pipeline inteiro, do CSV bruto às submissões, num comando. Fora da pasta oficial ('resultados'),
+    é uma REPRODUÇÃO: não toca no CONGELADO.json nem na execução única oficial."""
+    cfg = carregar_config(caminho_cfg)
+    if cfg["saida"] == "resultados" and (RAIZ / "resultados" / "etapa6_teste" / "EXECUCAO_UNICA.json").exists():
+        raise SystemExit("A execução oficial já existe. Para reproduzir, use ROCKET_SAIDA=resultados_reproducao.")
+    tempos = {}
+    for etapa in SEQUENCIA:
+        t0 = time.time()
+        print(f"=== etapa {etapa} ...", flush=True)
+        ETAPAS[etapa](caminho_cfg)
+        tempos[etapa] = round(time.time() - t0, 1)
+        print(f"=== etapa {etapa} concluída em {tempos[etapa]} s", flush=True)
+    return {"saida": cfg["saida"], "segundos_por_etapa": tempos, "total_s": round(sum(tempos.values()), 1)}
+
+
+def etapa_comparar_reproducao(caminho_cfg: str) -> dict:
+    """Compara a reprodução (pasta ROCKET_SAIDA) com a execução oficial registrada no repositório."""
+    cfg = carregar_config(caminho_cfg)
+    if cfg["saida"] == "resultados":
+        raise SystemExit("Defina ROCKET_SAIDA com a pasta da reprodução.")
+    of = json.loads((RAIZ / "CONGELADO.json").read_text(encoding="utf-8"))
+    rp = json.loads(arquivo_congelado(cfg).read_text(encoding="utf-8"))
+    mo = json.loads((RAIZ / "resultados/etapa6_teste/metricas_teste.json").read_text(encoding="utf-8"))["conjuntos"]
+    mr = json.loads((RAIZ / cfg["saida"] / "etapa6_teste/metricas_teste.json").read_text(encoding="utf-8"))["conjuntos"]
+    linhas = []
+    linhas.append({"item": "vencedor pelo critério", "oficial": of["vencedor"], "reproducao": rp["vencedor"],
+                   "igual": of["vencedor"] == rp["vencedor"]})
+    for nome in of["modelos"]:
+        for campo in ("sha256", "limiar"):
+            a, b = of["modelos"][nome][campo], rp["modelos"][nome][campo]
+            linhas.append({"item": f"{nome}: {campo}", "oficial": str(a)[:16], "reproducao": str(b)[:16], "igual": a == b})
+    for cj in ("publico", "privado"):
+        for nome in mo[cj]["modelos"]:
+            for campo in ("pr_auc", "pr_auc_reponderada_1pct", "janelas_em_alarme"):
+                a, b = mo[cj]["modelos"][nome][campo], mr[cj]["modelos"][nome][campo]
+                linhas.append({"item": f"{cj} / {nome}: {campo}", "oficial": a, "reproducao": b, "igual": a == b})
+    saida = {"tudo_igual": all(l["igual"] for l in linhas), "comparacao": linhas, "versoes": versoes()}
+    (RAIZ / cfg["saida"] / "comparacao_com_oficial.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False),
+                                                                    encoding="utf-8")
+    return saida
+
+
 def versoes() -> dict:
     import scipy
     import sklearn
@@ -978,13 +1035,14 @@ ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": eta
           "congelar": etapa_congelar,
           "simulacao_teste": lambda c: etapa_teste(c, simulacao=True), "teste": etapa_teste,
           "figuras_eventos": etapa_figuras_eventos,
-          "diagnostico_limiar": etapa_diagnostico_limiar}
+          "diagnostico_limiar": etapa_diagnostico_limiar,
+          "tudo": etapa_tudo, "comparar_reproducao": etapa_comparar_reproducao}
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Pipeline da Equipe Rocket (MetroPT-3).")
     p.add_argument("--config", default="config/rocket.yaml", help="arquivo YAML de configuração")
-    p.add_argument("--etapa", default="dados", choices=sorted(ETAPAS), help="o que executar")
+    p.add_argument("--etapa", default="tudo", choices=sorted(ETAPAS), help="o que executar (padrão: o pipeline inteiro)")
     a = p.parse_args(argv)
     caminho = Path(a.config)
     if not caminho.is_absolute():
