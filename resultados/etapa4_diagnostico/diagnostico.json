@@ -1,0 +1,289 @@
+{
+  "regra": "CRITERIO.md versão 3",
+  "parametros": {
+    "repeticoes": 5,
+    "top_n": 10,
+    "min_janelas_semana": 1000,
+    "correlacao_max": 0.95
+  },
+  "suspeitas_e_removidas": {
+    "isolation_forest": {
+      "suspeitas": [
+        "H1_centroide",
+        "H1_cruzamentos",
+        "H1_entropia",
+        "H1_freq_dominante",
+        "Motor_current_pico_a_pico",
+        "Oil_temperature_centroide",
+        "Oil_temperature_cruzamentos",
+        "Oil_temperature_freq_dominante",
+        "TP2_media",
+        "TP3_desvio",
+        "TP3_entropia"
+      ],
+      "por_correlacao": [
+        "H1_media",
+        "Reservoirs_desvio",
+        "Reservoirs_entropia",
+        "Reservoirs_pico_a_pico",
+        "TP3_pico_a_pico"
+      ],
+      "todas": [
+        "H1_centroide",
+        "H1_cruzamentos",
+        "H1_entropia",
+        "H1_freq_dominante",
+        "H1_media",
+        "Motor_current_pico_a_pico",
+        "Oil_temperature_centroide",
+        "Oil_temperature_cruzamentos",
+        "Oil_temperature_freq_dominante",
+        "Reservoirs_desvio",
+        "Reservoirs_entropia",
+        "Reservoirs_pico_a_pico",
+        "TP2_media",
+        "TP3_desvio",
+        "TP3_entropia",
+        "TP3_pico_a_pico"
+      ]
+    },
+    "random_forest": {
+      "suspeitas": [
+        "H1_rms",
+        "Reservoirs_media",
+        "Reservoirs_rms",
+        "TP2_rms",
+        "TP3_rms"
+      ],
+      "por_correlacao": [
+        "H1_media",
+        "TP3_media"
+      ],
+      "todas": [
+        "H1_media",
+        "H1_rms",
+        "Reservoirs_media",
+        "Reservoirs_rms",
+        "TP2_rms",
+        "TP3_media",
+        "TP3_rms"
+      ]
+    }
+  },
+  "n_caracteristicas_variante": {
+    "isolation_forest": 68,
+    "random_forest": 77
+  },
+  "variantes": {
+    "isolation_forest_sem_suspeitas": {
+      "A": {
+        "treinavel": true,
+        "observacao": "",
+        "bruta": {
+          "por_semente": [
+            0.1509,
+            0.1712,
+            0.21,
+            0.1618,
+            0.1875
+          ],
+          "media": 0.1763,
+          "min": 0.1509,
+          "max": 0.21
+        },
+        "reponderada": {
+          "por_semente": [
+            0.151,
+            0.1713,
+            0.2101,
+            0.1619,
+            0.1875
+          ],
+          "media": 0.1764,
+          "min": 0.151,
+          "max": 0.2101
+        },
+        "lift": 17.6
+      },
+      "B": {
+        "treinavel": true,
+        "observacao": "",
+        "bruta": {
+          "por_semente": [
+            0.4476,
+            0.486,
+            0.4683,
+            0.488,
+            0.4697
+          ],
+          "media": 0.4719,
+          "min": 0.4476,
+          "max": 0.488
+        },
+        "reponderada": {
+          "por_semente": [
+            0.1564,
+            0.1772,
+            0.1683,
+            0.1782,
+            0.1689
+          ],
+          "media": 0.1698,
+          "min": 0.1564,
+          "max": 0.1782
+        },
+        "lift": 10.8
+      },
+      "nota_pior_bloco": {
+        "bloco": "B",
+        "por_semente": [
+          0.1564,
+          0.1772,
+          0.1683,
+          0.1782,
+          0.1689
+        ],
+        "media": 0.1698,
+        "min": 0.1564,
+        "max": 0.1782
+      }
+    },
+    "combinado_sem_suspeitas": {
+      "A": {
+        "treinavel": true,
+        "observacao": "",
+        "bruta": {
+          "por_semente": [
+            0.3436,
+            0.3943,
+            0.5557,
+            0.3614,
+            0.3993
+          ],
+          "media": 0.4109,
+          "min": 0.3436,
+          "max": 0.5557
+        },
+        "reponderada": {
+          "por_semente": [
+            0.3437,
+            0.3944,
+            0.5558,
+            0.3615,
+            0.3994
+          ],
+          "media": 0.411,
+          "min": 0.3437,
+          "max": 0.5558
+        },
+        "lift": 41.1
+      },
+      "B": {
+        "treinavel": false,
+        "observacao": "só o Isolation Forest",
+        "bruta": {
+          "por_semente": [
+            0.4476,
+            0.486,
+            0.4683,
+            0.488,
+            0.4697
+          ],
+          "media": 0.4719,
+          "min": 0.4476,
+          "max": 0.488
+        },
+        "reponderada": {
+          "por_semente": [
+            0.1564,
+            0.1772,
+            0.1683,
+            0.1782,
+            0.1689
+          ],
+          "media": 0.1698,
+          "min": 0.1564,
+          "max": 0.1782
+        },
+        "lift": 10.8
+      },
+      "nota_pior_bloco": {
+        "bloco": "B",
+        "por_semente": [
+          0.1564,
+          0.1772,
+          0.1683,
+          0.1782,
+          0.1689
+        ],
+        "media": 0.1698,
+        "min": 0.1564,
+        "max": 0.1782
+      }
+    }
+  },
+  "alarmes_falsos_bloco_A": [
+    {
+      "inicio": "2020-05-20 19:38:46",
+      "score": 0.674,
+      "maiores_z": {
+        "TP3_curtose": 37.2,
+        "Reservoirs_curtose": 37.2,
+        "Oil_temperature_curtose": 35.7,
+        "TP3_assimetria": -10.9,
+        "Reservoirs_assimetria": -10.9
+      }
+    },
+    {
+      "inicio": "2020-05-10 22:52:06",
+      "score": 0.668,
+      "maiores_z": {
+        "Reservoirs_desvio": 7.5,
+        "TP3_desvio": 7.5,
+        "Reservoirs_pico_a_pico": 6.8,
+        "TP3_pico_a_pico": 6.8,
+        "H1_centroide": 6.6
+      }
+    },
+    {
+      "inicio": "2020-05-20 19:43:43",
+      "score": 0.668,
+      "maiores_z": {
+        "Oil_temperature_energia": 19.8,
+        "Reservoirs_energia": 10.2,
+        "TP3_energia": 10.2,
+        "DV_pressure_energia": 9.5,
+        "DV_pressure_desvio": 7.9
+      }
+    },
+    {
+      "inicio": "2020-05-20 02:32:44",
+      "score": 0.663,
+      "maiores_z": {
+        "H1_freq_dominante": 13.7,
+        "DV_pressure_media": 10.8,
+        "H1_cruzamentos": 9.6,
+        "DV_pressure_rms": 9.3,
+        "H1_centroide": 9.0
+      }
+    },
+    {
+      "inicio": "2020-05-20 01:48:08",
+      "score": 0.662,
+      "maiores_z": {
+        "H1_freq_dominante": 10.9,
+        "DV_pressure_media": 10.6,
+        "DV_pressure_rms": 9.1,
+        "Oil_temperature_centroide": 7.6,
+        "Reservoirs_centroide": 7.5
+      }
+    }
+  ],
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}
