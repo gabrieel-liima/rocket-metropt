@@ -5,3 +5,8 @@ Cada etapa só avança depois da revisão e da aprovação do Gabriel. O texto d
 Etapa 1 — aprovada por gabriel vitorio lima em 28/11/2026. Conferido: tabela de contagens comparada com as
 saídas dos notebooks das aulas 1 a 3. A comparação dos números foi feita com apoio de um segundo
 assistente de IA, usado como revisor; eu li o resultado e os pontos de explicação antes de aprovar.
+
+Etapa 2 — aprovada por gabriel vitorio lima e lima em 28/11/2026. Conferido: tamanhos do ajuste e da validação
+(21468/290 e 8103/81) e acaso (0,010), iguais à aula 4, seção 7; diferença do Random Forest
+explicada pela versão do scikit-learn (main.pdf B.4). Comparação feita com apoio de um segundo
+assistente de IA, usado como revisor; li o resultado e a explicação antes de aprovar.
