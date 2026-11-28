@@ -4,8 +4,8 @@ Pipeline de um comando: do CSV bruto do MetroPT-3 (UCI nº 791) a um score de fa
 
 ## Como rodar
 
-**No Google Colab (o notebook avaliado):** envie `notebooks/rocket_metropt.ipynb` ao Colab, use "Executar tudo" e,
-quando a primeira célula pedir, envie `rocket-metropt.zip`. O notebook cria um ambiente com as versões exatas
+**No Google Colab (o notebook avaliado):** envie `notebooks/rocket_metropt.ipynb` ao Colab, preencha `REPO_URL`
+na primeira célula com o endereço deste repositório (ou deixe vazio e envie `rocket-metropt.zip`) e use "Executar tudo". O notebook cria um ambiente com as versões exatas
 (sem reiniciar o Colab), roda os testes e o pipeline inteiro, e compara com a execução oficial (~15 min).
 
 **Localmente:**
@@ -19,8 +19,17 @@ Sem `ROCKET_SAIDA`, o comando recusa rodar de novo, porque a execução oficial 
 `CONGELADO.json`, avaliação única nos testes no commit `2db81ff`) já existe. Etapas avulsas: `--etapa dados`,
 `validacao`, `walkforward`, `diagnostico`, `variante_oleo`, `limiar`, `congelar`, `teste`.
 
-Validação do notebook do zero, num ambiente limpo (Python 3.12): sem erros, e a reprodução igual à execução
-oficial em vencedor, hashes dos modelos, limiares e métricas (`notebooks/rocket_metropt_executado_validacao_local.ipynb`).
+**Reprodutibilidade, em dois níveis** (`--etapa comparar_reproducao`):
+1. *Modelos equivalentes* (define a reprodução): mesmo vencedor, limiares iguais, scores iguais janela a janela
+   (diferença ≤ 1e-9) e métricas iguais.
+2. *Arquivo byte a byte* (sha256 dos modelos): só se repete na mesma máquina. Em outra CPU, a ordem das somas em
+   ponto flutuante muda os últimos bits da média e do desvio guardados no modelo. O arquivo muda, os scores não:
+   numa CPU simulada (numpy sem AVX2/AVX-512), a maior diferença de score nas 20989 janelas dos testes foi
+   1,11e-16 (`resultados/reprodutibilidade/INVESTIGACAO_HASH.md`). No Colab, foi o que aconteceu: métricas e
+   limiares iguais, sha256 diferente.
+
+Validação do notebook do zero, num ambiente limpo nesta máquina (Python 3.12): sem erros, e reprodução igual à
+oficial também byte a byte (`notebooks/rocket_metropt_executado_validacao_local.ipynb`).
 
 ## Versões das bibliotecas e diferença com o curso
 
@@ -46,4 +55,4 @@ usava o futuro. O número vazado (0,744 no bloco A) caiu para 0,477 na versão c
 Também foram corrigidos um erro de arredondamento que fazia o combinado diferir do Isolation Forest no
 bloco B e uma tentativa de registrar uma aprovação que ainda não tinha acontecido, bloqueada antes do
 commit. Validamos tudo com dados reais: contagens comparadas com as saídas dos notebooks, o próprio
-código da aula 4 rodado para comparação, e o congelamento reproduzido byte a byte.
+código da aula 4 rodado para comparação, e a reprodução do pipeline inteiro: byte a byte na mesma máquina; no Colab, com os mesmos scores janela a janela (maior diferença medida numa CPU simulada: 1,11e-16), os mesmos limiares e as mesmas métricas.

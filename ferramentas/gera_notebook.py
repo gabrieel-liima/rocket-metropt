@@ -12,7 +12,7 @@ Integrantes: Gabriel Vitorio Lima e Lima, Danilo Cunha e James Sousa · Séries 
 
 ### Como rodar (Google Colab)
 1. Envie este notebook ao Colab e use **Ambiente de execução → Executar tudo**.
-2. Quando a primeira célula pedir, envie o arquivo `rocket-metropt.zip` (o projeto inteiro, com o histórico git).
+2. Na primeira célula, preencha **REPO_URL** com o endereço do repositório no GitHub. Alternativa: deixe vazio e envie o arquivo `rocket-metropt.zip` quando a célula pedir.
 3. A execução completa leva cerca de 15 minutos: cria um ambiente com as versões exatas das bibliotecas (sem reiniciar o Colab), baixa os dados da UCI, roda os testes e o pipeline inteiro, e compara com a execução oficial.
 
 ### O que este notebook é, e o que não é
@@ -22,7 +22,9 @@ Integrantes: Gabriel Vitorio Lima e Lima, Danilo Cunha e James Sousa · Séries 
 """)
 
 code(r'''
-# @title 1. Projeto: localizar a pasta ou receber o zip
+# @title 1. Projeto: clonar do GitHub (REPO_URL) ou, como alternativa, enviar o zip
+REPO_URL = ""  # @param {type:"string"}
+# Ex.: https://github.com/SEU-USUARIO/rocket-metropt.git  (vazio = enviar rocket-metropt.zip)
 import os, sys, subprocess, zipfile, json
 from pathlib import Path
 
@@ -35,15 +37,19 @@ def achar_raiz():
     return None
 
 RAIZ = achar_raiz()
+if RAIZ is None and REPO_URL.strip():
+    destino = "/content/rocket-metropt" if EM_COLAB else str(Path.cwd() / "rocket-metropt")
+    subprocess.run(["git", "clone", "-q", REPO_URL.strip(), destino], check=True)
+    RAIZ = achar_raiz() or Path(destino)
 if RAIZ is None and EM_COLAB:
     from google.colab import files
-    print("Envie o arquivo rocket-metropt.zip")
+    print("REPO_URL vazio: envie o arquivo rocket-metropt.zip")
     enviado = files.upload()
     with zipfile.ZipFile(next(iter(enviado))) as z:
         z.extractall("/content")
     RAIZ = achar_raiz()
-if RAIZ is None:
-    raise SystemExit("Pasta do projeto não encontrada: rode este notebook dentro do projeto ou envie o zip.")
+if RAIZ is None or not (RAIZ / "pipeline.py").exists():
+    raise SystemExit("Projeto não encontrado: preencha REPO_URL, envie o zip ou rode dentro do projeto.")
 os.chdir(RAIZ)
 print("Projeto em:", RAIZ)
 print("Commit atual:", subprocess.run(["git", "log", "--oneline", "-1"], capture_output=True, text=True).stdout.strip())
@@ -96,17 +102,21 @@ code(r'''rodar("-W", "ignore", "pipeline.py", "--config", "config/rocket.yaml", 
       ambiente={"ROCKET_SAIDA": "resultados_reproducao"})''')
 
 md("""
-## 5. A reprodução bate com a execução oficial?
-Compara o vencedor, os hashes e limiares dos modelos congelados e as métricas nos testes.
+## 5. A reprodução bate com a execução oficial? Dois níveis
+- **Nível 1, modelos equivalentes (é o que define a reprodução):** mesmo vencedor; limiares iguais; scores iguais janela a janela (diferença ≤ 1e-9) nas submissões e com os dois modelos pontuando as mesmas janelas; métricas iguais.
+- **Nível 2, arquivo byte a byte:** o sha256 dos modelos. Ele só se repete **na mesma máquina**: em outra CPU, a ordem das somas em ponto flutuante muda os últimos bits da média e do desvio guardados no modelo. O arquivo muda, os scores não (`resultados/reprodutibilidade/INVESTIGACAO_HASH.md`).
 """)
 code(r'''
 rodar("-W", "ignore", "pipeline.py", "--etapa", "comparar_reproducao", ambiente={"ROCKET_SAIDA": "resultados_reproducao"})
 import pandas as pd
 from IPython.display import Image, Markdown, display
-pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 60)
+pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 70)
 comp = json.loads((RAIZ / "resultados_reproducao/comparacao_com_oficial.json").read_text(encoding="utf-8"))
-print("Tudo igual à execução oficial:", comp["tudo_igual"])
-display(pd.DataFrame(comp["comparacao"]))
+display(Markdown(f"**Nível 1, modelos equivalentes: {comp['modelos_equivalentes']}** "
+                 f"(maior diferença de score: {comp['maior_diferenca_de_score']:.2e}; tolerância {comp['tolerancia']:g})  \n"
+                 f"**Nível 2, arquivo byte a byte: {comp['arquivos_byte_a_byte']}** — {comp['explicacao_byte_a_byte']}"))
+display(pd.DataFrame(comp["nivel_1_modelos_equivalentes"]))
+display(pd.DataFrame(comp["nivel_2_arquivo_byte_a_byte"]))
 ''')
 
 md("""

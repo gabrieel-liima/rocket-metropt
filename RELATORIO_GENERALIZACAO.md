@@ -23,6 +23,13 @@
   a referência do ajuste. A submissão usa o score bruto, sem normalizar pelo mínimo e pelo máximo do
   teste.
 
+### Reprodutibilidade entre máquinas
+Byte a byte vale na mesma máquina. Entre máquinas, valem os scores idênticos: no Colab, a reprodução teve o mesmo
+vencedor, os mesmos limiares e as mesmas métricas, com o sha256 dos modelos diferente. A causa (investigada numa CPU
+simulada, sem AVX2/AVX-512) são os últimos bits da média e do desvio guardados no modelo, que mudam com as
+instruções vetoriais da CPU. A maior diferença de score nas 20989 janelas dos testes foi 1,11e-16
+(`resultados/reprodutibilidade/INVESTIGACAO_HASH.md`).
+
 ## 4. O que tentar e limitações encontradas
 
 - **PSI só nas janelas normais.** Na etapa 4, o PSI semanal foi calculado sobre todas as janelas de cada

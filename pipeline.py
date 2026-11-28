@@ -997,30 +997,64 @@ def etapa_tudo(caminho_cfg: str) -> dict:
 
 
 def etapa_comparar_reproducao(caminho_cfg: str) -> dict:
-    """Compara a reprodução (pasta ROCKET_SAIDA) com a execução oficial registrada no repositório."""
+    """Compara a reprodução (pasta ROCKET_SAIDA) com a execução oficial, em dois níveis:
+
+    1. Modelos equivalentes (define `tudo_igual`): mesmo vencedor; limiares iguais (|Δ| <= 1e-9); scores das
+       submissões iguais janela a janela (|Δ| <= 1e-9) e os mesmos modelos pontuando as mesmas janelas; métricas
+       iguais.
+    2. Arquivo byte a byte: o sha256 dos modelos. Ele só se repete na mesma máquina: em outra CPU, a ordem das somas
+       em ponto flutuante muda os últimos bits da média e do desvio guardados no modelo, e o arquivo muda, sem mudar
+       os scores (ver resultados/reprodutibilidade/INVESTIGACAO_HASH.md).
+    """
+    import joblib
     cfg = carregar_config(caminho_cfg)
     if cfg["saida"] == "resultados":
         raise SystemExit("Defina ROCKET_SAIDA com a pasta da reprodução.")
+    tol = 1e-9
     of = json.loads((RAIZ / "CONGELADO.json").read_text(encoding="utf-8"))
     rp = json.loads(arquivo_congelado(cfg).read_text(encoding="utf-8"))
     mo = json.loads((RAIZ / "resultados/etapa6_teste/metricas_teste.json").read_text(encoding="utf-8"))["conjuntos"]
     mr = json.loads((RAIZ / cfg["saida"] / "etapa6_teste/metricas_teste.json").read_text(encoding="utf-8"))["conjuntos"]
-    linhas = []
-    linhas.append({"item": "vencedor pelo critério", "oficial": of["vencedor"], "reproducao": rp["vencedor"],
-                   "igual": of["vencedor"] == rp["vencedor"]})
+    cj = conjuntos(caminho_cfg)
+    equiv, bytes_ = [], []
+    equiv.append({"item": "vencedor pelo critério", "oficial": of["vencedor"], "reproducao": rp["vencedor"],
+                  "igual": of["vencedor"] == rp["vencedor"]})
     for nome in of["modelos"]:
-        for campo in ("sha256", "limiar"):
-            a, b = of["modelos"][nome][campo], rp["modelos"][nome][campo]
-            linhas.append({"item": f"{nome}: {campo}", "oficial": str(a)[:16], "reproducao": str(b)[:16], "igual": a == b})
-    for cj in ("publico", "privado"):
-        for nome in mo[cj]["modelos"]:
+        m_of = joblib.load(RAIZ / "resultados" / "congelado" / of["modelos"][nome]["arquivo"])
+        m_rp = joblib.load(pasta_modelos(cfg) / rp["modelos"][nome]["arquivo"])
+        d_lim = abs(m_of["limiar"] - m_rp["limiar"])
+        equiv.append({"item": f"{nome}: limiar", "oficial": round(m_of["limiar"], 9), "reproducao": round(m_rp["limiar"], 9),
+                      "diferenca_max": d_lim, "igual": d_lim <= tol})
+        for c in ("publico", "privado"):
+            a = pd.read_csv(RAIZ / "resultados/etapa6_teste" / f"submissao_{c}_{nome}.csv")
+            b = pd.read_csv(RAIZ / cfg["saida"] / "etapa6_teste" / f"submissao_{c}_{nome}.csv")
+            d_sub = float(np.max(np.abs(a["score"].to_numpy() - b["score"].to_numpy()))) \
+                if a["janela_id"].equals(b["janela_id"]) else float("inf")
+            equiv.append({"item": f"{c} / {nome}: scores das submissões ({len(a)} janelas)",
+                          "oficial": "submissão oficial", "reproducao": "submissão reproduzida",
+                          "diferenca_max": d_sub, "igual": d_sub <= tol})
+            d_mod = float(np.max(np.abs(pontuar_operacional(m_of, cj[c].X) - pontuar_operacional(m_rp, cj[c].X))))
+            equiv.append({"item": f"{c} / {nome}: os dois modelos pontuando as mesmas janelas",
+                          "oficial": "modelo oficial", "reproducao": "modelo reproduzido",
+                          "diferenca_max": d_mod, "igual": d_mod <= tol})
             for campo in ("pr_auc", "pr_auc_reponderada_1pct", "janelas_em_alarme"):
-                a, b = mo[cj]["modelos"][nome][campo], mr[cj]["modelos"][nome][campo]
-                linhas.append({"item": f"{cj} / {nome}: {campo}", "oficial": a, "reproducao": b, "igual": a == b})
-    saida = {"tudo_igual": all(l["igual"] for l in linhas), "comparacao": linhas, "versoes": versoes()}
+                x, y = mo[c]["modelos"][nome][campo], mr[c]["modelos"][nome][campo]
+                equiv.append({"item": f"{c} / {nome}: {campo}", "oficial": x, "reproducao": y, "igual": x == y})
+        a, b = of["modelos"][nome]["sha256"], rp["modelos"][nome]["sha256"]
+        bytes_.append({"item": f"{nome}: sha256 do arquivo", "oficial": a[:16], "reproducao": b[:16], "igual": a == b})
+    eq, by = all(l["igual"] for l in equiv), all(l["igual"] for l in bytes_)
+    saida = {"tudo_igual": eq, "modelos_equivalentes": eq, "arquivos_byte_a_byte": by, "tolerancia": tol,
+             "maior_diferenca_de_score": max(l.get("diferenca_max", 0.0) for l in equiv),
+             "explicacao_byte_a_byte": ("O sha256 só se repete na mesma máquina. Em outra CPU, a ordem das somas em ponto "
+                                        "flutuante muda os últimos bits da média e do desvio guardados no modelo; o arquivo "
+                                        "muda, os scores não. O que define a reprodução é o nível 1."),
+             "nivel_1_modelos_equivalentes": equiv, "nivel_2_arquivo_byte_a_byte": bytes_, "versoes": versoes()}
     (RAIZ / cfg["saida"] / "comparacao_com_oficial.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False),
                                                                     encoding="utf-8")
-    return saida
+    print(f"Modelos equivalentes (define a reprodução): {eq} | maior diferença de score: "
+          f"{saida['maior_diferenca_de_score']:.3e} (tolerância {tol:g})", flush=True)
+    print(f"Arquivos byte a byte (só na mesma máquina): {by}", flush=True)
+    return {k: saida[k] for k in ("tudo_igual", "modelos_equivalentes", "arquivos_byte_a_byte", "maior_diferenca_de_score")}
 
 
 def versoes() -> dict:

@@ -4,3 +4,4 @@ __pycache__/
 .ipynb_checkpoints/
 resultados_reproducao/
 venv/
+resultados_simcpu/
