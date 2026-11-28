@@ -49,3 +49,5 @@ ajustes no teste de sanidade (versão da aula 5, seção 14) e na redação do 2
 apoio de um segundo assistente de IA; li e decidi.
 
 Etapas 9 e 10 — aprovadas por Gabriel Vitorio Lima e Lima em 28/11/2026, com ajustes nos slides 5, 6 e 7. Revisão feita com apoio de um segundo assistente de IA; li e decidi.
+
+Etapa 11 — aprovada por Gabriel Vitorio Lima e Lima em 28/11/2026, com correção de um número no guia (acaso do privado = 0,004) e roteiros ajustados ao tempo. Revisão feita com apoio de um segundo assistente de IA; li e decidi.

@@ -175,9 +175,9 @@ apresenta_em_branco(s)
 remover(s, [6, 7, 8, 9, 10, 11, 12, 13, 14])   # os cartões de número viram a figura local x honesto
 figura(s, "slide7_local_x_honesto.png", 0.55, 2.55, 6.65, 2.5,
        "PR-AUC reponderada para 1%: validação abril 0,19 e maio 0,30; teste público 0,71 e privado 0,50; alarme nos eventos de teste: não")
-put(sh(s, 17), ["F3: dias atípicos do treino inflaram o limiar; sem eles, detectaria com 9–16 h de atraso.",
-               "F4: isso não explica (score máx. 0,6225 < 0,628, o limiar sem dias atípicos). Hipótese: o "
-               "vazamento de julho afasta menos o compressor do normal"])
+put(sh(s, 17), ["F3: dias atípicos inflaram o limiar; sem eles, alarme com 9–16 h de atraso.",
+               "F4: nem isso explica (máx. 0,6225 < 0,628). Hipótese: o vazamento de julho afasta "
+               "menos o compressor do normal"])
 put(sh(s, 20), ["Sem as 16 \"suspeitas\" de atalho → privado 0,285 → 0,172: eram sinal",
                 "Sem o nível do óleo → 0,247: não era atalho (aula 5, seção 15)",
                 "Limiar sem dias atípicos / sem persistência (após o teste) → F3 com 9–16 h de atraso; F4 continua sem alarme"])

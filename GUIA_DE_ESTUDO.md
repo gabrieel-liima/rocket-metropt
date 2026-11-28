@@ -4,7 +4,7 @@ Apresentação em 30/11/2026: 5 min de fala e 2 min de perguntas. Este guia tem 
 1. cada decisão do pipeline, em 2–3 frases;
 2. as perguntas prováveis, com resposta curta;
 3. as perguntas difíceis que os slides vão provocar;
-4. um roteiro de ~1 min para cada um dos 5 objetivos.
+4. um roteiro cronometrado (até ~50 s) para cada um dos 5 objetivos, que somam menos de 5 min.
 
 No fim há uma "cola" com os números e a fonte de cada um.
 
@@ -162,7 +162,7 @@ compressor não consegue encher e não desliga. Os z-scores não usam rótulo. O
 Em maio (bloco A) ele é muito melhor: 0,894 contra 0,304. Mas em abril (bloco B) não há nenhuma falha antes,
 então não existe Random Forest para treinar. Na operação, o sistema ficaria sem detector, o mesmo que o score
 constante (0,01). A regra era o pior bloco, escrita antes de rodar. E o teste confirmou o risco: o Random
-Forest do professor fica com 0,062 no privado, o próprio acaso (em 1 evento).
+Forest do professor fica com 0,062 no privado, muito abaixo do nosso 0,285 (o acaso é 0,004; em 1 evento).
 
 **"Vocês já sabiam pela aula 5 que o IF ganhava. Como garantem que não escolheram por isso?"**
 Sabíamos, e a aula 5 até revela a PR-AUC de teste do Isolation Forest. Não dá para "esquecer" isso, então
@@ -193,49 +193,57 @@ Outras que podem surgir:
 
 ---
 
-## 4. Roteiros de ~1 minuto por objetivo
+## 4. Roteiros cronometrados (fala total de 5 min)
 
-**Objetivo 1 — Problema e decisão inicial (slide 2).**
-"Trabalhamos na trilha difícil, o MetroPT-3: o compressor de ar de um trem do Metrô do Porto, com uma leitura
-a cada 10 segundos de fevereiro a agosto de 2020. A falha é vazamento de ar. O dado não tem rótulo: ele vem de
-4 intervalos documentados, 2 no treino, 1 no teste público e 1 no privado. O número que decidiu foi este:
-1,25% das janelas do treino são falha, 371 em 29.571, mas vindas de só 2 eventos. Com 2 eventos, um
-classificador decora as falhas que viu, e antes da primeira falha ele nem existe. Por isso escolhemos
-detecção de anomalias com Isolation Forest, que aprende só o comportamento normal."
+Tempo estimado a ~140 palavras por minuto, ritmo de fala calmo. Cada roteiro tem no máximo ~120 palavras.
 
-**Objetivo 2 — Pipeline e métodos (slides 3 e 4).**
-"Tudo roda com um comando: baixa os dados, divide por data, cria janelas de 60 leituras, cerca de 10
-minutos, extrai 84 características, treina, congela, avalia e explica. Nada usa o futuro: as janelas olham
-só para trás, os buracos não são preenchidos e a padronização usa só o treino. Escrevemos o critério antes
-de rodar: vence a melhor nota no pior bloco de um walk-forward com dois blocos, abril e maio. O Random
-Forest vence em maio, mas em abril não existe, porque não há falha antes. O Isolation Forest venceu e, no
-empate com o combinado, ganhou por dar três vezes menos alarmes falsos. O limiar é o quantil 99,9% dos
-normais do treino, com 3 de 4 janelas."
+**Objetivo 1 — Problema e decisão inicial (slide 2)** — ~40 s (93 palavras)
 
-**Objetivo 3 — Resultados (slide 5).**
-"O teste rodou uma vez, depois de congelar o modelo, com os hashes no log. Na ordenação, o resultado é
-bom: PR-AUC de 0,285 no privado, 75 vezes o acaso e 4,6 vezes o Random Forest do professor, e 0,956 no
-público. Cada teste tem um evento só. A métrica principal é a PR-AUC, porque com 0,38% de falhas a ROC-AUC e
-a acurácia ficam altas sem dizer muito. Mas a matriz de confusão mostra o limite: no limiar congelado não
-houve nenhum alarme nos eventos, e a acurácia é igual à de dizer sempre normal."
+"Trabalhamos na trilha difícil, o MetroPT-3: o compressor de ar de um trem do Metrô do Porto. A falha é
+vazamento de ar. O dado não tem rótulo: ele vem de 4 intervalos documentados, 2 no treino, 1 em cada teste. O
+número que decidiu: 1,25% das janelas do treino são falha, 371 em 29.571, mas de só 2 eventos. Com 2 eventos,
+um classificador decora as falhas que viu, e antes da primeira falha ele nem existe. Por isso escolhemos
+detecção de anomalias, com Isolation Forest, que aprende só o comportamento normal."
 
-**Objetivo 4 — Generalização (slide 6).**
+**Objetivo 2 — Pipeline e métodos (slides 3 e 4)** — ~47 s (109 palavras)
+
+"Um comando faz tudo: baixa os dados, divide por data, cria janelas de cerca de 10 minutos, extrai 84
+características, treina, congela, avalia e explica. Nada usa o futuro: as janelas olham só para trás e a
+padronização usa só o treino. Escrevemos o critério antes de rodar: vence a melhor nota no pior bloco de um
+walk-forward com abril e maio. O Random Forest vence em maio, mas em abril não existe, porque não há falha
+antes. O Isolation Forest venceu e, no empate com o combinado, deu três vezes menos alarmes falsos. O limiar é
+o quantil 99,9% dos normais do treino, com 3 de 4 janelas."
+
+**Objetivo 3 — Resultados (slide 5)** — ~38 s (88 palavras)
+
+"O teste rodou uma única vez, depois de congelar o modelo. Na ordenação, o resultado é bom: PR-AUC de 0,285 no
+privado, 75 vezes o acaso e 4,6 vezes o Random Forest do professor; 0,956 no público. Cada teste tem um evento
+só. A PR-AUC é a métrica principal porque, com 0,38% de falhas, a ROC-AUC e a acurácia ficam altas sem dizer
+muito. A matriz mostra o limite: no limiar congelado não houve nenhum alarme nos eventos, e a acurácia é igual
+à de dizer sempre normal."
+
+**Objetivo 4 — Generalização (slide 6)** — ~39 s (90 palavras)
+
 "A ordenação se manteve no evento novo: reponderada, 0,50 no privado contra 0,19 a 0,30 na validação. A
-decisão, não. Para isso há duas explicações. No F3, dias atípicos do treino inflaram o limiar: sem eles, num
-teste feito depois e declarado, o F3 seria detectado com 9 a 16 horas de atraso. No F4, isso não explica: o
-score máximo fica abaixo até desse limiar menor. Nossa hipótese é que o vazamento de julho afasta menos o
-compressor do normal. E tirar as características suspeitas de atalho piorou o resultado: elas eram sinal."
+decisão, não, e por motivos diferentes. No F3, dias atípicos do treino inflaram o limiar: sem eles, num teste
+feito depois e declarado, o F3 seria detectado com 9 a 16 horas de atraso. No F4, isso não explica: o score
+máximo fica abaixo até desse limiar menor. A hipótese é que o vazamento de julho afasta menos o compressor do
+normal. Tirar as características suspeitas de atalho piorou: elas eram sinal."
 
-**Objetivo 5 — Explicabilidade (slide 7).**
-"Esta é a janela mais suspeita do F4. Ela não alarmou: o score ficou em 0,622, abaixo do limiar de 0,638. As
-características mais afastadas do normal são os centroides espectrais do óleo, do TP3 e dos reservatórios.
-O gráfico mostra o porquê: num dia normal, o compressor liga e desliga; no vazamento, ele fica 100% do tempo
-em carga, com 2 partidas em 2 horas. No teste de sanidade da aula, o Random Forest passa. No Isolation
-Forest, um detector 'lixo' quase empata. Então ele aponta o que é extremo nos dados, e quem sustenta a
-explicação é o teste físico."
+**Objetivo 5 — Explicabilidade (slide 7)** — ~41 s (95 palavras)
 
-**Fechamento (slide 8).** "Em uma frase: ordenamos bem a falha nova de julho, mas o limiar fixo do treino não
-disparou. Ordenar e decidir são dois problemas. O próximo passo é recalibrar o limiar."
+"Esta é a janela mais suspeita do F4, e ela não alarmou: score 0,622, abaixo do limiar de 0,638. As
+características mais afastadas do normal são os centroides espectrais do óleo, do TP3 e dos reservatórios. O
+gráfico mostra o porquê: no normal, o compressor liga e desliga; no vazamento, fica 100% do tempo em carga,
+com 2 partidas em 2 horas. No teste de sanidade, o Random Forest passa; no Isolation Forest, um detector lixo
+quase empata. Ele aponta o que é extremo nos dados, e quem sustenta a explicação é o teste físico."
+
+**Fechamento (slide 8)** — ~11 s (26 palavras)
+
+"Em resumo: ordenamos bem a falha nova de julho, mas o limiar fixo não disparou. Ordenar e decidir são dois problemas. Próximo passo: recalibrar o limiar."
+
+**Soma: ~216 s (3 min 36 s).** A folga até 5 min cobre a capa e as trocas de slide e de
+apresentador. Se o tempo apertar, corte a última frase de cada roteiro.
 
 ---
 
