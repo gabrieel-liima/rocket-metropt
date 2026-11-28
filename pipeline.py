@@ -513,6 +513,92 @@ def etapa_variante_oleo(caminho_cfg: str) -> dict:
     return saida
 
 
+# ------------------------------------------------------------------ limiar (etapa 5)
+def percentil_ref(referencia: np.ndarray, s: np.ndarray) -> np.ndarray:
+    """Fração dos scores normais de referência <= s: um 'rank' causal, que não olha o futuro."""
+    ref = np.sort(np.asarray(referencia)[~np.isnan(referencia)])
+    return np.searchsorted(ref, s, side="right") / len(ref)
+
+
+def com_persistencia(acima: np.ndarray, m: int, n: int) -> np.ndarray:
+    """Alarme na janela t se pelo menos m das janelas t-n+1..t passaram do limiar (só o passado)."""
+    return pd.Series(acima.astype(int)).rolling(n, min_periods=1).sum().to_numpy() >= m
+
+
+def modelo_operacional(alg: str, X: pd.DataFrame, y: np.ndarray, cfg: dict, cols_if, cols_rf) -> dict:
+    """Treina o candidato e guarda o que ele precisa para pontuar uma janela nova sem olhar o futuro."""
+    from sklearn.ensemble import RandomForestClassifier
+    m = {"algoritmo": alg, "cols_if": list(cols_if), "cols_rf": list(cols_rf)}
+    normal = y == 0
+    m_if = treinar("isolation_forest", X[cols_if], y, cfg)
+    m["if"], m["ref_if"] = m_if, pontuar(m_if, X.loc[normal, cols_if])
+    if alg == "combinado" and y.sum() > 0:
+        rf = RandomForestClassifier(random_state=cfg["semente"], n_jobs=-1, oob_score=True,
+                                    **cfg["modelos"]["random_forest"]).fit(X[cols_rf], y)
+        m["rf"], m["ref_rf"] = rf, rf.oob_decision_function_[normal, 1]   # fora da amostra (aula 5, seção 17)
+    m["ref"] = pontuar_operacional(m, X.loc[normal])
+    q = cfg["limiar"]["quantil_normal"]
+    m["limiar"] = float(np.quantile(m["ref"], q))
+    return m
+
+
+def pontuar_operacional(m: dict, X: pd.DataFrame) -> np.ndarray:
+    s_if = pontuar(m["if"], X[m["cols_if"]])
+    if m["algoritmo"] == "isolation_forest":
+        return s_if
+    p = percentil_ref(m["ref_if"], s_if)
+    if "rf" in m:
+        p = (p + percentil_ref(m["ref_rf"], m["rf"].predict_proba(X[m["cols_rf"]])[:, 1])) / 2
+    return p
+
+
+def resumo_alarmes(alarme: np.ndarray, y: np.ndarray, inicio: pd.DatetimeIndex) -> dict:
+    dias = (inicio.max() - inicio.min()).total_seconds() / 86400
+    falso = alarme & (y == 0)
+    episodios = int(((np.diff(np.r_[0, falso.astype(int)]) == 1)).sum())
+    return {"dias": round(dias, 1), "janelas_em_alarme": int(alarme.sum()),
+            "alarmes_falsos_por_dia": round(falso.sum() / dias, 2), "episodios_falsos_por_dia": round(episodios / dias, 2),
+            "janelas_de_falha_detectadas": int((alarme & (y == 1)).sum()), "janelas_de_falha": int(y.sum()),
+            "evento_detectado": bool((alarme & (y == 1)).any())}
+
+
+def etapa_limiar(caminho_cfg: str) -> dict:
+    """Etapa 5: limiar (quantil 99,9% dos normais + persistência) e desempate por alarmes falsos por dia."""
+    import copy
+    from sklearn.metrics import average_precision_score
+    cfg = carregar_config(caminho_cfg)
+    c = conjuntos(caminho_cfg)["treino"]
+    lc = cfg["limiar"]
+    todas = list(c.X.columns)
+    saida = {"limiar": lc, "resultados": {}, "versoes": versoes()}
+    for nome_bloco, b in cfg["validacao"]["blocos"].items():
+        aj, va, _ = separar_ajuste_validacao(c, b["inicio_validacao"], b["fim_validacao"], cfg["validacao"]["folga_janelas"])
+        for alg in ("isolation_forest", "combinado"):
+            linhas = []
+            for s in cfg["validacao"]["sementes"]:
+                k = copy.deepcopy(cfg); k["semente"] = s
+                m = modelo_operacional(alg, c.X[aj], c.y[aj], k, todas, todas)
+                sc = pontuar_operacional(m, c.X[va])
+                alarme = com_persistencia(sc >= m["limiar"], lc["persistencia_m"], lc["persistencia_n"])
+                linhas.append({"semente": s, "limiar": round(m["limiar"], 4),
+                               "pr_auc_reponderada_causal": round(pr_auc_reponderada(c.y[va], sc, cfg["validacao"]["prevalencia_comum"]), 4),
+                               **resumo_alarmes(alarme, c.y[va], c.inicio[va])})
+            t = pd.DataFrame(linhas)
+            saida["resultados"].setdefault(alg, {})[nome_bloco] = {
+                "por_semente": linhas,
+                "media": {k2: round(float(t[k2].mean()), 3) for k2 in
+                          ("alarmes_falsos_por_dia", "episodios_falsos_por_dia", "janelas_de_falha_detectadas",
+                           "pr_auc_reponderada_causal")},
+                "evento_detectado_em_quantas_sementes": int(t["evento_detectado"].sum())}
+    for alg, r in saida["resultados"].items():
+        r["desempate_alarmes_falsos_por_dia_media_blocos"] = round(
+            float(np.mean([r[bl]["media"]["alarmes_falsos_por_dia"] for bl in ("A", "B")])), 3)
+    pasta = RAIZ / cfg["saida"] / "etapa5_limiar"
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "limiar_e_desempate.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    return saida
+
+
 def versoes() -> dict:
     import scipy
     import sklearn
@@ -522,7 +608,8 @@ def versoes() -> dict:
 
 ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": etapa_walkforward,
           "diagnostico": etapa_diagnostico,
-          "variante_oleo": etapa_variante_oleo}
+          "variante_oleo": etapa_variante_oleo,
+          "limiar": etapa_limiar}
 
 
 def main(argv=None):

@@ -45,6 +45,12 @@ diagnostico:
   min_janelas_semana: 1000  # semanas completas para o PSI semanal (aula 5, seção 17)
   correlacao_max: 0.95      # remove também as quase cópias das suspeitas
 
+# Etapa 5: limiar escolhido só com o treino (aula 5, seção 17; complementar 03, seção 4).
+limiar:
+  quantil_normal: 0.999     # só 0,1% das janelas normais de referência passam dele
+  persistencia_m: 3         # alarme se 3 das últimas 4 janelas passaram do limiar
+  persistencia_n: 4
+
 # Modelos, com os mesmos hiperparâmetros da aula 4, seção 7.
 modelos:
   isolation_forest: {n_estimators: 300}
