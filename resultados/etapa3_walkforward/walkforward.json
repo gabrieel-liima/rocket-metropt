@@ -38,6 +38,10 @@
     3,
     4
   ],
+  "n_caracteristicas": {
+    "isolation_forest": 84,
+    "random_forest": 84
+  },
   "resultados": {
     "constante": {
       "A": {

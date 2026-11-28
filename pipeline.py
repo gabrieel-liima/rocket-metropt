@@ -318,12 +318,23 @@ def ranks(s) -> np.ndarray:
 
 def etapa_walkforward(caminho_cfg: str) -> dict:
     """Etapa 3 (critério v2): blocos A e B, 5 sementes, PR-AUC bruta, reponderada e lift; nota pelo pior bloco."""
-    import copy
     cfg = carregar_config(caminho_cfg)
     c = conjuntos(caminho_cfg)["treino"]
+    saida = walkforward(c, cfg)
+    pasta = RAIZ / cfg["saida"] / "etapa3_walkforward"
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "walkforward.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    return saida
+
+
+def walkforward(c: Conjunto, cfg: dict, colunas_if=None, colunas_rf=None, algoritmos=None) -> dict:
+    """Mede os candidatos nos blocos do walk-forward. `colunas_*` restringem as características (variantes)."""
+    import copy
+    colunas_if = list(c.X.columns) if colunas_if is None else list(colunas_if)
+    colunas_rf = list(c.X.columns) if colunas_rf is None else list(colunas_rf)
     folga, sementes = cfg["validacao"]["folga_janelas"], cfg["validacao"]["sementes"]
     alvo = cfg["validacao"]["prevalencia_comum"]
-    algoritmos = ("constante", "isolation_forest", "random_forest", "combinado")
+    algoritmos = algoritmos or ("constante", "isolation_forest", "random_forest", "combinado")
     blocos, tabela = {}, {}
     for nome_bloco, b in cfg["validacao"]["blocos"].items():
         aj, va, sobrepostas = separar_ajuste_validacao(c, b["inicio_validacao"], b["fim_validacao"], folga)
@@ -334,14 +345,14 @@ def etapa_walkforward(caminho_cfg: str) -> dict:
                               "janelas_validacao": int(va.sum()), "falhas_validacao": int(yv.sum()),
                               "prevalencia_validacao": round(prev, 4), "janelas_sobrepostas": sobrepostas,
                               "random_forest_treinavel": bool(rf_treinavel)}
-        scores = {a: [] for a in algoritmos}
+        scores = {a: [] for a in ("constante", "isolation_forest", "random_forest", "combinado")}
         for s in sementes:
             k = copy.deepcopy(cfg); k["semente"] = s
-            s_if = pontuar(treinar("isolation_forest", c.X[aj], c.y[aj], k), c.X[va])
+            s_if = pontuar(treinar("isolation_forest", c.X.loc[aj, colunas_if], c.y[aj], k), c.X.loc[va, colunas_if])
             scores["constante"].append(np.zeros(len(yv)))
             scores["isolation_forest"].append(s_if)
             if rf_treinavel:
-                s_rf = pontuar(treinar("random_forest", c.X[aj], c.y[aj], k), c.X[va])
+                s_rf = pontuar(treinar("random_forest", c.X.loc[aj, colunas_rf], c.y[aj], k), c.X.loc[va, colunas_rf])
                 scores["random_forest"].append(s_rf)
                 scores["combinado"].append((ranks(s_if) + ranks(s_rf)) / 2)   # média dos ranks
             else:
@@ -360,11 +371,122 @@ def etapa_walkforward(caminho_cfg: str) -> dict:
     for alg, por_bloco in tabela.items():
         pior = min(por_bloco, key=lambda k: por_bloco[k]["reponderada"]["media"])
         por_bloco["nota_pior_bloco"] = {"bloco": pior, **por_bloco[pior]["reponderada"]}
-    saida = {"criterio": "CRITERIO.md versão 2", "prevalencia_comum": alvo, "blocos": blocos, "sementes": sementes,
-             "resultados": tabela, "versoes": versoes()}
-    pasta = RAIZ / cfg["saida"] / "etapa3_walkforward"
+    return {"criterio": "CRITERIO.md versão 2", "prevalencia_comum": alvo, "blocos": blocos, "sementes": sementes,
+            "n_caracteristicas": {"isolation_forest": len(colunas_if), "random_forest": len(colunas_rf)},
+            "resultados": tabela, "versoes": versoes()}
+
+
+# ------------------------------------------------------------------ diagnóstico (etapa 4)
+def importancia_permutacao(modelo, X: pd.DataFrame, y, n_rep: int, semente: int) -> pd.DataFrame:
+    """Queda da PR-AUC ao embaralhar cada característica na validação (aula 5, seção 13.2)."""
+    from sklearn.metrics import average_precision_score
+    rng = np.random.default_rng(semente)
+    base = average_precision_score(y, pontuar(modelo, X))
+    linhas = []
+    for col in X.columns:
+        quedas = []
+        for _ in range(n_rep):
+            Xp = X.copy()
+            Xp[col] = rng.permutation(Xp[col].to_numpy())
+            quedas.append(base - average_precision_score(y, pontuar(modelo, Xp)))
+        linhas.append({"caracteristica": col, "queda_media": float(np.mean(quedas)), "desvio": float(np.std(quedas))})
+    tab = pd.DataFrame(linhas).sort_values("queda_media", ascending=False).reset_index(drop=True)
+    tab["posicao"] = np.arange(1, len(tab) + 1)
+    return tab.assign(pr_auc_base=base)
+
+
+def psi(referencia, atual, n_bins: int = 10) -> float:
+    """Population Stability Index (aula 5, seção 9.1)."""
+    cortes = np.unique(np.quantile(referencia, np.linspace(0, 1, n_bins + 1)))
+    if len(cortes) < 2:                                   # característica constante na referência
+        cortes = np.array([cortes[0], cortes[0]])
+    cortes[0], cortes[-1] = -np.inf, np.inf
+    p = np.histogram(referencia, cortes)[0] / len(referencia) + 1e-6
+    q = np.histogram(atual, cortes)[0] / len(atual) + 1e-6
+    return float(np.sum((q - p) * np.log(q / p)))
+
+
+def psi_semanal(c: Conjunto, ref: np.ndarray, aj: np.ndarray, va: np.ndarray, min_janelas: int) -> pd.DataFrame:
+    """Para cada característica: teto = maior PSI semanal dentro do ajuste; máximo e semana do maior PSI na validação."""
+    semana = np.asarray(c.inicio.to_period("W").start_time)
+    linhas = []
+    for col in c.X.columns:
+        r = c.X.loc[ref, col].to_numpy()
+        res = {}
+        for nome, mascara in (("ajuste", aj), ("validacao", va)):
+            serie = pd.Series(c.X.loc[mascara, col].to_numpy(), index=semana[mascara])
+            cont = serie.groupby(level=0).size()
+            cheias = cont.index[cont >= min_janelas]           # só semanas completas
+            res[nome] = {w: psi(r, serie.loc[w].to_numpy()) for w in cheias}
+        semana_max = max(res["validacao"], key=res["validacao"].get)
+        linhas.append({"caracteristica": col, "teto_psi_ajuste": max(res["ajuste"].values()),
+                       "max_psi_validacao": res["validacao"][semana_max], "semana_max": str(pd.Timestamp(semana_max).date())})
+    tab = pd.DataFrame(linhas)
+    return tab.assign(deriva=tab["max_psi_validacao"] > tab["teto_psi_ajuste"])
+
+
+def etapa_diagnostico(caminho_cfg: str) -> dict:
+    """Etapa 4: aplica a regra das características suspeitas (CRITERIO.md v3) e mede as variantes."""
+    cfg = carregar_config(caminho_cfg)
+    d = cfg["diagnostico"]
+    c = conjuntos(caminho_cfg)["treino"]
+    folga = cfg["validacao"]["folga_janelas"]
+    pasta = RAIZ / cfg["saida"] / "etapa4_diagnostico"
     pasta.mkdir(parents=True, exist_ok=True)
-    (pasta / "walkforward.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    suspeitas = {"isolation_forest": set(), "random_forest": set()}
+    detalhe = []
+    masc = {}
+    for nome_bloco, b in cfg["validacao"]["blocos"].items():
+        aj, va, _ = separar_ajuste_validacao(c, b["inicio_validacao"], b["fim_validacao"], folga)
+        masc[nome_bloco] = (aj, va)
+        ref = aj & (c.y == 0)
+        tab_psi = psi_semanal(c, ref, aj, va, d["min_janelas_semana"])
+        modelos = ["isolation_forest"] + (["random_forest"] if c.y[aj].sum() > 0 else [])
+        for alg in modelos:
+            m = treinar(alg, c.X[aj], c.y[aj], cfg)                       # semente 42 da configuração
+            imp = importancia_permutacao(m, c.X[va], c.y[va], d["repeticoes"], cfg["semente"])
+            t = imp.merge(tab_psi, on="caracteristica")
+            t["importante"] = (t["queda_media"] > 2 * t["desvio"]) & (t["posicao"] <= d["top_n"])
+            t["suspeita"] = t["importante"] & t["deriva"]
+            t.insert(0, "modelo", alg); t.insert(1, "bloco", nome_bloco)
+            t.to_csv(pasta / f"importancia_psi_{alg}_bloco{nome_bloco}.csv", index=False)
+            suspeitas[alg] |= set(t.loc[t["suspeita"], "caracteristica"])
+            detalhe.append(t[t["posicao"] <= d["top_n"]])
+    # expansão por correlação, nas janelas normais do ajuste do bloco A
+    aj_a = masc["A"][0]
+    corr = c.X[aj_a & (c.y == 0)].corr().abs()
+    removidas = {}
+    for alg, s in suspeitas.items():
+        extra = {col for sus in s for col in corr.index[corr[sus] > d["correlacao_max"]]} - s
+        removidas[alg] = {"suspeitas": sorted(s), "por_correlacao": sorted(extra), "todas": sorted(s | extra)}
+    # variantes, medidas pelo mesmo walk-forward
+    cols_if = [x for x in c.X.columns if x not in removidas["isolation_forest"]["todas"]]
+    cols_rf = [x for x in c.X.columns if x not in removidas["random_forest"]["todas"]]
+    variantes = {}
+    if removidas["isolation_forest"]["todas"]:
+        variantes["isolation_forest_sem_suspeitas"] = walkforward(c, cfg, colunas_if=cols_if)["resultados"]["isolation_forest"]
+    if removidas["isolation_forest"]["todas"] or removidas["random_forest"]["todas"]:
+        variantes["combinado_sem_suspeitas"] = walkforward(c, cfg, colunas_if=cols_if, colunas_rf=cols_rf)["resultados"]["combinado"]
+    # evidência complementar: z-scores das 5 janelas normais de maior score do Isolation Forest no bloco A
+    aj, va = masc["A"]
+    m_if = treinar("isolation_forest", c.X[aj], c.y[aj], cfg)
+    s = pontuar(m_if, c.X[va])
+    normais_va = np.flatnonzero(va)[c.y[va] == 0]
+    s_norm = s[c.y[va] == 0]
+    top = normais_va[np.argsort(s_norm)[::-1][:5]]
+    ref = c.X[aj & (c.y == 0)]
+    mu, sd = ref.mean(), ref.std().replace(0, np.nan)
+    alarmes_falsos = []
+    for i in top:
+        z = ((c.X.iloc[i] - mu) / sd).dropna()
+        z = z.reindex(z.abs().sort_values(ascending=False).index)[:5]
+        alarmes_falsos.append({"inicio": str(c.inicio[i]), "score": round(float(s[np.flatnonzero(va) == i][0]), 3),
+                               "maiores_z": {k: round(float(v), 1) for k, v in z.items()}})
+    pd.concat(detalhe).to_csv(pasta / "top10_por_modelo_e_bloco.csv", index=False)
+    saida = {"regra": "CRITERIO.md versão 3", "parametros": d, "suspeitas_e_removidas": removidas,
+             "n_caracteristicas_variante": {"isolation_forest": len(cols_if), "random_forest": len(cols_rf)},
+             "variantes": variantes, "alarmes_falsos_bloco_A": alarmes_falsos, "versoes": versoes()}
+    (pasta / "diagnostico.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
     return saida
 
 
@@ -375,7 +497,8 @@ def versoes() -> dict:
             "scipy": scipy.__version__, "scikit-learn": sklearn.__version__}
 
 
-ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": etapa_walkforward}
+ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": etapa_walkforward,
+          "diagnostico": etapa_diagnostico}
 
 
 def main(argv=None):

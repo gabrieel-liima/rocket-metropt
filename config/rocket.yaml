@@ -37,6 +37,14 @@ validacao:
   sementes: [0, 1, 2, 3, 4]   # média e faixa mín–máx (CRITERIO.md)
   prevalencia_comum: 0.01     # PR-AUC reponderada para 1% em todos os blocos (CRITERIO.md v2)
 
+# Etapa 4: regra das características suspeitas (CRITERIO.md v3).
+diagnostico:
+  repeticoes: 5             # repetições da importância por permutação
+  top_n: 10                 # "importante" = entre as 10 maiores quedas...
+                            # ...e queda média > 2 desvios das repetições
+  min_janelas_semana: 1000  # semanas completas para o PSI semanal (aula 5, seção 17)
+  correlacao_max: 0.95      # remove também as quase cópias das suspeitas
+
 # Modelos, com os mesmos hiperparâmetros da aula 4, seção 7.
 modelos:
   isolation_forest: {n_estimators: 300}
