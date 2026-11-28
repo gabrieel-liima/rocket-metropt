@@ -303,37 +303,65 @@ def etapa_validacao(caminho_cfg: str) -> dict:
     return saida
 
 
+def pr_auc_reponderada(y, s, prevalencia_alvo: float) -> float:
+    """PR-AUC com os normais repesados para a prevalência efetiva virar `prevalencia_alvo` (aula 5, seção 3)."""
+    from sklearn.metrics import average_precision_score
+    y = np.asarray(y)
+    pos, neg = y.sum(), (1 - y).sum()
+    peso = np.where(y == 1, 1.0, pos * (1 - prevalencia_alvo) / (prevalencia_alvo * neg))
+    return float(average_precision_score(y, s, sample_weight=peso))
+
+
+def ranks(s) -> np.ndarray:
+    return pd.Series(s).rank(pct=True).to_numpy()
+
+
 def etapa_walkforward(caminho_cfg: str) -> dict:
-    """Etapa 3: blocos A e B, 5 sementes, e a nota pelo pior bloco (CRITERIO.md)."""
+    """Etapa 3 (critério v2): blocos A e B, 5 sementes, PR-AUC bruta, reponderada e lift; nota pelo pior bloco."""
     import copy
     cfg = carregar_config(caminho_cfg)
     c = conjuntos(caminho_cfg)["treino"]
     folga, sementes = cfg["validacao"]["folga_janelas"], cfg["validacao"]["sementes"]
-    algoritmos = ("constante", "isolation_forest", "random_forest")
+    alvo = cfg["validacao"]["prevalencia_comum"]
+    algoritmos = ("constante", "isolation_forest", "random_forest", "combinado")
     blocos, tabela = {}, {}
     for nome_bloco, b in cfg["validacao"]["blocos"].items():
         aj, va, sobrepostas = separar_ajuste_validacao(c, b["inicio_validacao"], b["fim_validacao"], folga)
-        prev = float(c.y[va].mean())
+        yv, prev = c.y[va], float(c.y[va].mean())
+        rf_treinavel = c.y[aj].sum() > 0               # antes da primeira falha não existe classificador
         blocos[nome_bloco] = {"ajuste_ate": str(c.fim[aj].max()), "validacao": [str(c.inicio[va].min()), str(c.fim[va].max())],
                               "janelas_ajuste": int(aj.sum()), "falhas_ajuste": int(c.y[aj].sum()),
-                              "janelas_validacao": int(va.sum()), "falhas_validacao": int(c.y[va].sum()),
-                              "prevalencia_validacao": round(prev, 4), "janelas_sobrepostas": sobrepostas}
-        for alg in algoritmos:
-            treinavel = not (alg == "random_forest" and c.y[aj].sum() == 0)
-            if treinavel:
-                prs = []
-                for s in sementes:
-                    k = copy.deepcopy(cfg); k["semente"] = s
-                    prs.append(metricas(c.y[va], pontuar(treinar(alg, c.X[aj], c.y[aj], k), c.X[va]))["pr_auc"])
+                              "janelas_validacao": int(va.sum()), "falhas_validacao": int(yv.sum()),
+                              "prevalencia_validacao": round(prev, 4), "janelas_sobrepostas": sobrepostas,
+                              "random_forest_treinavel": bool(rf_treinavel)}
+        scores = {a: [] for a in algoritmos}
+        for s in sementes:
+            k = copy.deepcopy(cfg); k["semente"] = s
+            s_if = pontuar(treinar("isolation_forest", c.X[aj], c.y[aj], k), c.X[va])
+            scores["constante"].append(np.zeros(len(yv)))
+            scores["isolation_forest"].append(s_if)
+            if rf_treinavel:
+                s_rf = pontuar(treinar("random_forest", c.X[aj], c.y[aj], k), c.X[va])
+                scores["random_forest"].append(s_rf)
+                scores["combinado"].append((ranks(s_if) + ranks(s_rf)) / 2)   # média dos ranks
             else:
-                prs = [round(prev, 4)] * len(sementes)          # não existiria: vale o score constante
+                scores["random_forest"].append(np.zeros(len(yv)))  # não existiria: score constante
+                scores["combinado"].append(ranks(s_if))           # na operação, só o Isolation Forest
+        for alg in algoritmos:
+            bruta = [round(metricas(yv, x)["pr_auc"], 4) for x in scores[alg]]
+            rep = [round(pr_auc_reponderada(yv, x, alvo), 4) for x in scores[alg]]
             tabela.setdefault(alg, {})[nome_bloco] = {
-                "treinavel": treinavel, "pr_auc_por_semente": prs,
-                "media": round(float(np.mean(prs)), 4), "min": min(prs), "max": max(prs)}
+                "treinavel": bool(rf_treinavel or alg in ("constante", "isolation_forest")),
+                "observacao": "" if rf_treinavel or alg in ("constante", "isolation_forest") else
+                ("vale o score constante" if alg == "random_forest" else "só o Isolation Forest"),
+                "bruta": {"por_semente": bruta, "media": round(float(np.mean(bruta)), 4), "min": min(bruta), "max": max(bruta)},
+                "reponderada": {"por_semente": rep, "media": round(float(np.mean(rep)), 4), "min": min(rep), "max": max(rep)},
+                "lift": round(float(np.mean(bruta)) / prev, 1)}
     for alg, por_bloco in tabela.items():
-        pior = min(por_bloco, key=lambda k: por_bloco[k]["media"])
-        por_bloco["nota_pior_bloco"] = {"bloco": pior, **{k: por_bloco[pior][k] for k in ("media", "min", "max")}}
-    saida = {"blocos": blocos, "sementes": sementes, "resultados": tabela, "versoes": versoes()}
+        pior = min(por_bloco, key=lambda k: por_bloco[k]["reponderada"]["media"])
+        por_bloco["nota_pior_bloco"] = {"bloco": pior, **por_bloco[pior]["reponderada"]}
+    saida = {"criterio": "CRITERIO.md versão 2", "prevalencia_comum": alvo, "blocos": blocos, "sementes": sementes,
+             "resultados": tabela, "versoes": versoes()}
     pasta = RAIZ / cfg["saida"] / "etapa3_walkforward"
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / "walkforward.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
