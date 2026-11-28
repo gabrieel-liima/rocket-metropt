@@ -303,6 +303,43 @@ def etapa_validacao(caminho_cfg: str) -> dict:
     return saida
 
 
+def etapa_walkforward(caminho_cfg: str) -> dict:
+    """Etapa 3: blocos A e B, 5 sementes, e a nota pelo pior bloco (CRITERIO.md)."""
+    import copy
+    cfg = carregar_config(caminho_cfg)
+    c = conjuntos(caminho_cfg)["treino"]
+    folga, sementes = cfg["validacao"]["folga_janelas"], cfg["validacao"]["sementes"]
+    algoritmos = ("constante", "isolation_forest", "random_forest")
+    blocos, tabela = {}, {}
+    for nome_bloco, b in cfg["validacao"]["blocos"].items():
+        aj, va, sobrepostas = separar_ajuste_validacao(c, b["inicio_validacao"], b["fim_validacao"], folga)
+        prev = float(c.y[va].mean())
+        blocos[nome_bloco] = {"ajuste_ate": str(c.fim[aj].max()), "validacao": [str(c.inicio[va].min()), str(c.fim[va].max())],
+                              "janelas_ajuste": int(aj.sum()), "falhas_ajuste": int(c.y[aj].sum()),
+                              "janelas_validacao": int(va.sum()), "falhas_validacao": int(c.y[va].sum()),
+                              "prevalencia_validacao": round(prev, 4), "janelas_sobrepostas": sobrepostas}
+        for alg in algoritmos:
+            treinavel = not (alg == "random_forest" and c.y[aj].sum() == 0)
+            if treinavel:
+                prs = []
+                for s in sementes:
+                    k = copy.deepcopy(cfg); k["semente"] = s
+                    prs.append(metricas(c.y[va], pontuar(treinar(alg, c.X[aj], c.y[aj], k), c.X[va]))["pr_auc"])
+            else:
+                prs = [round(prev, 4)] * len(sementes)          # não existiria: vale o score constante
+            tabela.setdefault(alg, {})[nome_bloco] = {
+                "treinavel": treinavel, "pr_auc_por_semente": prs,
+                "media": round(float(np.mean(prs)), 4), "min": min(prs), "max": max(prs)}
+    for alg, por_bloco in tabela.items():
+        pior = min(por_bloco, key=lambda k: por_bloco[k]["media"])
+        por_bloco["nota_pior_bloco"] = {"bloco": pior, **{k: por_bloco[pior][k] for k in ("media", "min", "max")}}
+    saida = {"blocos": blocos, "sementes": sementes, "resultados": tabela, "versoes": versoes()}
+    pasta = RAIZ / cfg["saida"] / "etapa3_walkforward"
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "walkforward.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    return saida
+
+
 def versoes() -> dict:
     import scipy
     import sklearn
@@ -310,7 +347,7 @@ def versoes() -> dict:
             "scipy": scipy.__version__, "scikit-learn": sklearn.__version__}
 
 
-ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao}
+ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": etapa_walkforward}
 
 
 def main(argv=None):

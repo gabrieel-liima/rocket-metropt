@@ -1,0 +1,148 @@
+{
+  "blocos": {
+    "A": {
+      "ajuste_ate": "2020-05-01 12:34:48",
+      "validacao": [
+        "2020-05-01 12:34:58",
+        "2020-06-04 23:56:54"
+      ],
+      "janelas_ajuste": 21467,
+      "falhas_ajuste": 290,
+      "janelas_validacao": 8103,
+      "falhas_validacao": 81,
+      "prevalencia_validacao": 0.01,
+      "janelas_sobrepostas": 0
+    },
+    "B": {
+      "ajuste_ate": "2020-04-01 00:03:37",
+      "validacao": [
+        "2020-04-01 00:03:47",
+        "2020-05-01 21:27:14"
+      ],
+      "janelas_ajuste": 14843,
+      "falhas_ajuste": 0,
+      "janelas_validacao": 6624,
+      "falhas_validacao": 290,
+      "prevalencia_validacao": 0.0438,
+      "janelas_sobrepostas": 0
+    }
+  },
+  "sementes": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "resultados": {
+    "constante": {
+      "A": {
+        "treinavel": true,
+        "pr_auc_por_semente": [
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01
+        ],
+        "media": 0.01,
+        "min": 0.01,
+        "max": 0.01
+      },
+      "B": {
+        "treinavel": true,
+        "pr_auc_por_semente": [
+          0.0438,
+          0.0438,
+          0.0438,
+          0.0438,
+          0.0438
+        ],
+        "media": 0.0438,
+        "min": 0.0438,
+        "max": 0.0438
+      },
+      "nota_pior_bloco": {
+        "bloco": "A",
+        "media": 0.01,
+        "min": 0.01,
+        "max": 0.01
+      }
+    },
+    "isolation_forest": {
+      "A": {
+        "treinavel": true,
+        "pr_auc_por_semente": [
+          0.2321,
+          0.3037,
+          0.2677,
+          0.2834,
+          0.4305
+        ],
+        "media": 0.3035,
+        "min": 0.2321,
+        "max": 0.4305
+      },
+      "B": {
+        "treinavel": true,
+        "pr_auc_por_semente": [
+          0.5108,
+          0.4984,
+          0.5565,
+          0.4851,
+          0.5316
+        ],
+        "media": 0.5165,
+        "min": 0.4851,
+        "max": 0.5565
+      },
+      "nota_pior_bloco": {
+        "bloco": "A",
+        "media": 0.3035,
+        "min": 0.2321,
+        "max": 0.4305
+      }
+    },
+    "random_forest": {
+      "A": {
+        "treinavel": true,
+        "pr_auc_por_semente": [
+          0.9029,
+          0.9057,
+          0.8628,
+          0.9065,
+          0.8923
+        ],
+        "media": 0.894,
+        "min": 0.8628,
+        "max": 0.9065
+      },
+      "B": {
+        "treinavel": false,
+        "pr_auc_por_semente": [
+          0.0438,
+          0.0438,
+          0.0438,
+          0.0438,
+          0.0438
+        ],
+        "media": 0.0438,
+        "min": 0.0438,
+        "max": 0.0438
+      },
+      "nota_pior_bloco": {
+        "bloco": "B",
+        "media": 0.0438,
+        "min": 0.0438,
+        "max": 0.0438
+      }
+    }
+  },
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}

@@ -32,7 +32,9 @@ janelas:
 validacao:
   folga_janelas: 1          # g = ceil(L/S) - 1 = ceil(60/30) - 1 (aula 5, seção 6)
   blocos:
-    A: {inicio_validacao: "2020-05-01", fim_validacao: "2020-06-05"}
+    A: {inicio_validacao: "2020-05-01", fim_validacao: "2020-06-05"}   # evento F2
+    B: {inicio_validacao: "2020-04-01", fim_validacao: "2020-05-01"}   # evento F1
+  sementes: [0, 1, 2, 3, 4]   # média e faixa mín–máx (CRITERIO.md)
 
 # Modelos, com os mesmos hiperparâmetros da aula 4, seção 7.
 modelos:
