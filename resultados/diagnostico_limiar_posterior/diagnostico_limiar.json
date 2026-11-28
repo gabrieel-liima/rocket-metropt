@@ -1,0 +1,113 @@
+{
+  "aviso": "POSTERIOR AO TESTE; não usado para escolher nada; limiar congelado inalterado",
+  "dias_atipicos": [
+    "2020-03-12",
+    "2020-03-29",
+    "2020-04-12",
+    "2020-04-18",
+    "2020-05-13",
+    "2020-05-20"
+  ],
+  "janelas_normais_referencia": {
+    "congelado": 29200,
+    "sem_dias_atipicos": 27901
+  },
+  "limiares": {
+    "congelado": 0.637955,
+    "sem_dias_atipicos": 0.628181
+  },
+  "conjuntos": {
+    "publico": {
+      "limiar_congelado__com_persistencia_3_de_4": {
+        "dias": 26.0,
+        "janelas_em_alarme": 1,
+        "alarmes_falsos_por_dia": 0.04,
+        "episodios_falsos_por_dia": 0.04,
+        "janelas_de_falha_detectadas": 0,
+        "janelas_de_falha": 579,
+        "evento_detectado": false,
+        "antecedencia_min": null,
+        "primeiro_alarme": null
+      },
+      "limiar_congelado__sem_persistencia": {
+        "dias": 26.0,
+        "janelas_em_alarme": 31,
+        "alarmes_falsos_por_dia": 0.12,
+        "episodios_falsos_por_dia": 0.08,
+        "janelas_de_falha_detectadas": 28,
+        "janelas_de_falha": 579,
+        "evento_detectado": true,
+        "antecedencia_min": -604.2,
+        "primeiro_alarme": "2020-06-05 20:04:15"
+      },
+      "limiar_sem_dias_atipicos__com_persistencia_3_de_4": {
+        "dias": 26.0,
+        "janelas_em_alarme": 32,
+        "alarmes_falsos_por_dia": 0.04,
+        "episodios_falsos_por_dia": 0.04,
+        "janelas_de_falha_detectadas": 31,
+        "janelas_de_falha": 579,
+        "evento_detectado": true,
+        "antecedencia_min": -980.9,
+        "primeiro_alarme": "2020-06-06 02:20:55"
+      },
+      "limiar_sem_dias_atipicos__sem_persistencia": {
+        "dias": 26.0,
+        "janelas_em_alarme": 131,
+        "alarmes_falsos_por_dia": 0.15,
+        "episodios_falsos_por_dia": 0.12,
+        "janelas_de_falha_detectadas": 127,
+        "janelas_de_falha": 579,
+        "evento_detectado": true,
+        "antecedencia_min": -539.8,
+        "primeiro_alarme": "2020-06-05 18:59:49"
+      }
+    },
+    "privado": {
+      "limiar_congelado__com_persistencia_3_de_4": {
+        "dias": 62.2,
+        "janelas_em_alarme": 0,
+        "alarmes_falsos_por_dia": 0.0,
+        "episodios_falsos_por_dia": 0.0,
+        "janelas_de_falha_detectadas": 0,
+        "janelas_de_falha": 56,
+        "evento_detectado": false,
+        "antecedencia_min": null,
+        "primeiro_alarme": null
+      },
+      "limiar_congelado__sem_persistencia": {
+        "dias": 62.2,
+        "janelas_em_alarme": 3,
+        "alarmes_falsos_por_dia": 0.05,
+        "episodios_falsos_por_dia": 0.05,
+        "janelas_de_falha_detectadas": 0,
+        "janelas_de_falha": 56,
+        "evento_detectado": false,
+        "antecedencia_min": null,
+        "primeiro_alarme": null
+      },
+      "limiar_sem_dias_atipicos__com_persistencia_3_de_4": {
+        "dias": 62.2,
+        "janelas_em_alarme": 0,
+        "alarmes_falsos_por_dia": 0.0,
+        "episodios_falsos_por_dia": 0.0,
+        "janelas_de_falha_detectadas": 0,
+        "janelas_de_falha": 56,
+        "evento_detectado": false,
+        "antecedencia_min": null,
+        "primeiro_alarme": null
+      },
+      "limiar_sem_dias_atipicos__sem_persistencia": {
+        "dias": 62.2,
+        "janelas_em_alarme": 7,
+        "alarmes_falsos_por_dia": 0.11,
+        "episodios_falsos_por_dia": 0.1,
+        "janelas_de_falha_detectadas": 0,
+        "janelas_de_falha": 56,
+        "evento_detectado": false,
+        "antecedencia_min": null,
+        "primeiro_alarme": null
+      }
+    }
+  }
+}
