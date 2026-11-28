@@ -1,0 +1,127 @@
+{
+  "vencedor": "isolation_forest",
+  "empatados": [
+    "isolation_forest",
+    "combinado"
+  ],
+  "nota_pior_bloco": {
+    "constante": {
+      "bloco": "A",
+      "por_semente": [
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ],
+      "media": 0.01,
+      "min": 0.01,
+      "max": 0.01
+    },
+    "isolation_forest": {
+      "bloco": "B",
+      "por_semente": [
+        0.1916,
+        0.1829,
+        0.218,
+        0.1764,
+        0.2032
+      ],
+      "media": 0.1944,
+      "min": 0.1764,
+      "max": 0.218
+    },
+    "random_forest": {
+      "bloco": "B",
+      "por_semente": [
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ],
+      "media": 0.01,
+      "min": 0.01,
+      "max": 0.01
+    },
+    "combinado": {
+      "bloco": "B",
+      "por_semente": [
+        0.1916,
+        0.1829,
+        0.218,
+        0.1764,
+        0.2032
+      ],
+      "media": 0.1944,
+      "min": 0.1764,
+      "max": 0.218
+    }
+  },
+  "desempate_alarmes_falsos_por_dia": {
+    "isolation_forest": 0.893,
+    "combinado": 3.035
+  },
+  "treino": {
+    "janelas": 29571,
+    "janelas_normais": 29200,
+    "semente": 42
+  },
+  "modelos": {
+    "principal": {
+      "arquivo": "principal.joblib",
+      "sha256": "c01737641ebe48c898b159c9cb339b4865ac857baf3db754448669ac3299e25f",
+      "limiar": 0.637955,
+      "n_caracteristicas_if": 84,
+      "removidas_if": []
+    },
+    "variante_sem_suspeitas": {
+      "arquivo": "variante_sem_suspeitas.joblib",
+      "sha256": "a1748393567d23227ed10d6ac69c20eeddb60c233ae3922722811493b4e39f8f",
+      "limiar": 0.625224,
+      "n_caracteristicas_if": 68,
+      "removidas_if": [
+        "H1_centroide",
+        "H1_cruzamentos",
+        "H1_entropia",
+        "H1_freq_dominante",
+        "H1_media",
+        "Motor_current_pico_a_pico",
+        "Oil_temperature_centroide",
+        "Oil_temperature_cruzamentos",
+        "Oil_temperature_freq_dominante",
+        "Reservoirs_desvio",
+        "Reservoirs_entropia",
+        "Reservoirs_pico_a_pico",
+        "TP2_media",
+        "TP3_desvio",
+        "TP3_entropia",
+        "TP3_pico_a_pico"
+      ]
+    },
+    "variante_sem_nivel_oleo": {
+      "arquivo": "variante_sem_nivel_oleo.joblib",
+      "sha256": "b69b976dd2c1741d0983534ea1ebb1a9846172bc453767615bc7bd6c772bc782",
+      "limiar": 0.642295,
+      "n_caracteristicas_if": 82,
+      "removidas_if": [
+        "Oil_temperature_media",
+        "Oil_temperature_rms"
+      ]
+    }
+  },
+  "congelado_em": {
+    "commit": "073b1fb0a4dc7ab942f5c99f17f0bf6fcf4e6132",
+    "pipeline.py": "1efd625793d0a1bbb22acc1bab5976521d1849995f127ebb713bd78d1699423e",
+    "config": "735313d5b287ceae0c2f26cedeb3a4031355850c194e4e7aa02ef079d4dbc498",
+    "CRITERIO.md": "9bb809d92f27b7b7056c154036d9d705c14bca4aea94517fa0b03f0cadbcf338"
+  },
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "regra_anti_troca": "O principal é o escolhido pelo critério na validação; as variantes só testam hipóteses e não o substituem, mesmo que vão melhor no privado."
+}
