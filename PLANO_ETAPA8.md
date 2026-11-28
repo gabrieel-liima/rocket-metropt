@@ -42,3 +42,27 @@ seção 15 ("se no teste novo sobe, era atalho").
 
 Cada figura responde: faz sentido físico ou é atalho? Cada frase da explicação aponta para um número
 calculado e gravado em `resultados/etapa8_generalizacao_explicacao/`.
+
+## Complemento pedido na revisão da etapa 8 (registrado antes de calcular)
+O teste da seção 5 acima mede outra coisa: **a importância medida depende dos rótulos de avaliação** (mesmo
+modelo, rótulos embaralhados só na hora de medir). O teste de sanidade do curso (aula 5, seção 14) é "treine o
+mesmo modelo com os rótulos embaralhados e compare": uma explicação só vale se muda quando o **modelo** muda.
+
+### 7a. Random Forest do bloco A (exatamente o teste da aula)
+- Modelo real: Random Forest do bloco A (ajuste até 30/04, semente 42). Modelo lixo: o mesmo, treinado com
+  `y` do ajuste embaralhado (semente 0).
+- Importância por permutação dos dois na validação do bloco A (queda da PR-AUC, 5 repetições); PR-AUC dos dois.
+- Comparação dos perfis: Spearman entre as listas e quantas das 10 maiores coincidem.
+
+### 7b. Isolation Forest (não usa rótulos)
+- Detector lixo: as janelas normais de referência com **cada coluna embaralhada independentemente**
+  (semente 0), o que destrói a estrutura conjunta e mantém a distribuição de cada característica. Mesmos
+  hiperparâmetros e semente 42. Dois pares: (i) treino oficial inteiro, para o F4 e o F2 (o real é o principal
+  congelado); (ii) ajuste do bloco A, para o 20/05 (o real é o modelo do bloco A da seção 4).
+- **Esperado por construção:** os z-scores serão idênticos, porque usam só a média e o desvio de cada
+  característica, que o embaralhamento por coluna preserva. Por isso a comparação das 3 janelas inclui uma
+  **importância local por oclusão**: queda do score da janela quando cada característica é trocada pela
+  mediana das janelas normais de referência. As 10 maiores quedas do real × do lixo, por janela.
+- PR-AUC dos dois no privado (o real é o principal congelado) e importância por permutação global dos dois no
+  privado (5 repetições), com Spearman e as 10 maiores em comum.
+- Se as explicações do real e do lixo ficarem parecidas, isso é relatado.
