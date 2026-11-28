@@ -2,12 +2,25 @@
 
 Pipeline de um comando: do CSV bruto do MetroPT-3 (UCI nº 791) a um score de falha por janela oficial.
 
+## Como rodar
+
+**No Google Colab (o notebook avaliado):** envie `notebooks/rocket_metropt.ipynb` ao Colab, use "Executar tudo" e,
+quando a primeira célula pedir, envie `rocket-metropt.zip`. O notebook cria um ambiente com as versões exatas
+(sem reiniciar o Colab), roda os testes e o pipeline inteiro, e compara com a execução oficial (~15 min).
+
+**Localmente:**
 ```
 pip install -r requirements.txt
-python pipeline.py --config config/rocket.yaml --etapa dados
+ROCKET_SAIDA=resultados_reproducao python pipeline.py --config config/rocket.yaml --etapa tudo
+ROCKET_SAIDA=resultados_reproducao python pipeline.py --etapa comparar_reproducao
+pytest -q tests/
 ```
+Sem `ROCKET_SAIDA`, o comando recusa rodar de novo, porque a execução oficial (pasta `resultados/`,
+`CONGELADO.json`, avaliação única nos testes no commit `2db81ff`) já existe. Etapas avulsas: `--etapa dados`,
+`validacao`, `walkforward`, `diagnostico`, `variante_oleo`, `limiar`, `congelar`, `teste`.
 
-(As demais etapas são documentadas à medida que entram no projeto.)
+Validação do notebook do zero, num ambiente limpo (Python 3.12): sem erros, e a reprodução igual à execução
+oficial em vencedor, hashes dos modelos, limiares e métricas (`notebooks/rocket_metropt_executado_validacao_local.ipynb`).
 
 ## Versões das bibliotecas e diferença com o curso
 
