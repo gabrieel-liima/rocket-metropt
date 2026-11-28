@@ -795,6 +795,63 @@ def figuras_teste(nome: str, c: Conjunto, scores: dict, alarme_principal: np.nda
         fig.tight_layout(); fig.savefig(pasta / f"evento_{ini:%m%d}_{nome}.png", dpi=150); plt.close(fig)
 
 
+def buracos_brutos(caminho_cfg: str, ini: pd.Timestamp, fim: pd.Timestamp, min_s: float = 3600) -> list:
+    """Intervalos sem leitura de mais de `min_s` segundos nas leituras brutas, entre ini e fim."""
+    t = _dados_rotulados(str(caminho_cfg))["timestamp"]
+    t = t[(t >= ini) & (t <= fim)].to_numpy()
+    d = np.diff(t).astype("timedelta64[s]").astype(float)
+    return [(pd.Timestamp(t[i]), pd.Timestamp(t[i + 1])) for i in np.flatnonzero(d > min_s)]
+
+
+def etapa_figuras_eventos(caminho_cfg: str) -> dict:
+    """Refaz só as figuras dos eventos a partir dos scores GRAVADOS na execução única (sem recalcular nada):
+    linha quebrada nos buracos de mais de 1 h, buracos sombreados, janelas que atravessam buraco vazadas."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    cfg = carregar_config(caminho_cfg)
+    cong = json.loads((RAIZ / "CONGELADO.json").read_text(encoding="utf-8"))
+    limiar = cong["modelos"]["principal"]["limiar"]
+    pasta = RAIZ / cfg["saida"] / "etapa6_teste"
+    cj = conjuntos(caminho_cfg)
+    info = {}
+    for nome, (ini, fim) in (("publico", cfg["falhas"][2]), ("privado", cfg["falhas"][3])):
+        c = cj[nome]
+        s = pd.read_csv(pasta / f"submissao_{nome}_principal.csv")["score"].to_numpy()
+        alarme = com_persistencia(s >= limiar, cfg["limiar"]["persistencia_m"], cfg["limiar"]["persistencia_n"])
+        ini, fim = pd.Timestamp(ini), pd.Timestamp(fim)
+        a, b = ini - pd.Timedelta("36h"), fim + pd.Timedelta("12h")
+        z = np.asarray((c.fim >= a) & (c.fim <= b))
+        atravessa = c.duracao_min > 60                       # janela que contém um buraco de > ~1 h
+        idx = np.flatnonzero(z)
+        y = s.copy().astype(float)
+        quebra = np.r_[False, np.diff(c.fim.values.astype("int64")) > 3600e9] | atravessa
+        y[quebra] = np.nan                                    # não liga pontos através dos buracos
+        fig, ax = plt.subplots(figsize=(10, 3.6))
+        bur = buracos_brutos(caminho_cfg, a, b)
+        for k, (g0, g1) in enumerate(bur):
+            ax.axvspan(g0, g1, color="#898781", alpha=0.25, lw=0, label="buraco nos dados (> 1 h)" if k == 0 else None)
+        ax.axvspan(ini, fim, color="#d03b3b", alpha=0.15, lw=0, label="falha documentada")
+        ax.plot(c.fim[idx], y[idx], color="#2a78d6", lw=0.9, label="score do Isolation Forest")
+        za = z & atravessa
+        ax.plot(c.fim[za], s[za], "o", mfc="none", color="#2a78d6", ms=5, label="janela que atravessa buraco")
+        ax.axhline(limiar, color="black", ls="--", lw=1, label=f"limiar congelado {limiar:.3f}")
+        ax.plot(c.fim[z & alarme], s[z & alarme], ".", color="#d03b3b", ms=5, label="alarme (3 de 4)")
+        ax.set_ylabel("score"); ax.legend(fontsize=7.5, frameon=False, ncols=3, loc="upper left")
+        ax.set_ylim(s[z].min() - 0.01, max(s[z].max(), limiar) + 0.05)
+        ax.set_title(f"Score em torno do evento de {ini:%d/%m} (teste {nome}); eixo = fim de cada janela",
+                     loc="left", fontweight="bold")
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout(); fig.savefig(pasta / f"evento_{ini:%m%d}_{nome}.png", dpi=150); plt.close(fig)
+        acima = np.flatnonzero(z & (s >= limiar))
+        info[nome] = {"buracos_mais_de_1h": [(str(g0), str(g1)) for g0, g1 in bur],
+                      "janelas_acima_do_limiar": int(len(acima)),
+                      "acima_do_limiar_e_atravessam_buraco": int(atravessa[acima].sum()),
+                      "maior_score": {"fim": str(c.fim[idx[np.argmax(s[idx])]]), "score": round(float(s[idx].max()), 4),
+                                      "duracao_min": round(float(c.duracao_min[idx[np.argmax(s[idx])]]), 1)}}
+    return info
+
+
 def etapa_teste(caminho_cfg: str, simulacao: bool = False) -> dict:
     """Etapa 6: avaliação ÚNICA dos modelos congelados no teste público e no privado."""
     import joblib
@@ -866,7 +923,8 @@ ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": eta
           "variante_oleo": etapa_variante_oleo,
           "limiar": etapa_limiar,
           "congelar": etapa_congelar,
-          "simulacao_teste": lambda c: etapa_teste(c, simulacao=True), "teste": etapa_teste}
+          "simulacao_teste": lambda c: etapa_teste(c, simulacao=True), "teste": etapa_teste,
+          "figuras_eventos": etapa_figuras_eventos}
 
 
 def main(argv=None):

@@ -30,3 +30,8 @@ Etapa 5 — aprovada por gabriel vitorio lima e lima em 28/11/2026. Conferido: l
 regra v3 (0,893 × 3,035 alarmes falsos/dia); CONGELADO.json com os hashes. Identificado vazamento
 do futuro nos ranks do combinado nas etapas 3 e 4 (corrigido nos documentos; não afeta o
 vencedor). Revisão feita com apoio de um segundo assistente de IA; li e decidi.
+
+Etapa 6 — aprovada por gabriel vitorio lima e lima em 28/11/2026. Conferido: log da execução única com hashes; PR-AUC
+0,956 (público) e 0,285 (privado) contra as linhas de base do main.pdf C.4; matriz de confusão;
+limiar sem disparo nos dois eventos. Revisão feita com apoio de um segundo assistente de IA; li e
+decidi.
