@@ -1,0 +1,15 @@
+### Execução única da etapa 6 — 2026-11-28 12:51:00 -04 — commit 2db81ff
+$ python pipeline.py --config config/rocket.yaml --etapa teste
+OK hash principal: c01737641ebe
+OK hash variante_sem_suspeitas: a1748393567d
+OK hash variante_sem_nivel_oleo: b69b976dd2c1
+OK 10 funções de pontuação idênticas às do commit 073b1fb
+OK configuração (dados, falhas, divisão, janelas, limiar, modelos, semente) igual à congelada
+--- publico: 6204 janelas, 579 de falha
+principal                 PR-AUC 0.9561 | reponderada 1% 0.7080 | score em [0.364, 0.6712] | submissão válida
+variante_sem_suspeitas    PR-AUC 0.9506 | reponderada 1% 0.6750 | score em [0.3723, 0.6627] | submissão válida
+variante_sem_nivel_oleo   PR-AUC 0.9444 | reponderada 1% 0.6465 | score em [0.3622, 0.6744] | submissão válida
+--- privado: 14785 janelas, 56 de falha
+principal                 PR-AUC 0.2848 | reponderada 1% 0.5006 | score em [0.362, 0.6665] | submissão válida
+variante_sem_suspeitas    PR-AUC 0.1717 | reponderada 1% 0.3437 | score em [0.3721, 0.6527] | submissão válida
+variante_sem_nivel_oleo   PR-AUC 0.2474 | reponderada 1% 0.4541 | score em [0.3614, 0.6695] | submissão válida

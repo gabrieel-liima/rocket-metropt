@@ -1,0 +1,282 @@
+{
+  "commit": "2db81ff2950107610e3ddfc0ed122bf472c90b3d",
+  "conferencia": [
+    "OK hash principal: c01737641ebe",
+    "OK hash variante_sem_suspeitas: a1748393567d",
+    "OK hash variante_sem_nivel_oleo: b69b976dd2c1",
+    "OK 10 funções de pontuação idênticas às do commit 073b1fb",
+    "OK configuração (dados, falhas, divisão, janelas, limiar, modelos, semente) igual à congelada"
+  ],
+  "conjuntos": {
+    "publico": {
+      "janelas": 6204,
+      "janelas_falha": 579,
+      "prevalencia": 0.0933,
+      "linhas_de_base_main_pdf_C4": {
+        "trivial": 0.093,
+        "rf_referencia": 0.432
+      },
+      "modelos": {
+        "principal": {
+          "pr_auc": 0.9561,
+          "f1_melhor_limiar": 0.9723,
+          "recall_em_precisao_80": 1.0,
+          "prevalencia": 0.0933,
+          "pr_auc_reponderada_1pct": 0.708,
+          "roc_auc": 0.9981,
+          "lift": 10.2,
+          "score_min": 0.364,
+          "score_max": 0.6712,
+          "limiar": 0.637955,
+          "matriz_confusao": {
+            "VN": 5624,
+            "FP": 1,
+            "FN": 579,
+            "VP": 0
+          },
+          "precisao_no_limiar": 0.0,
+          "revocacao_no_limiar": 0.0,
+          "acuracia_no_limiar": 0.9065,
+          "acuracia_sempre_normal": 0.9067,
+          "dias": 26.0,
+          "janelas_em_alarme": 1,
+          "alarmes_falsos_por_dia": 0.04,
+          "episodios_falsos_por_dia": 0.04,
+          "janelas_de_falha_detectadas": 0,
+          "janelas_de_falha": 579,
+          "evento_detectado": false,
+          "eventos": [
+            {
+              "inicio_documentado": "2020-06-05 10:00:00",
+              "fim_documentado": "2020-06-07 14:30:00",
+              "janelas_de_falha": 579,
+              "janelas_de_falha_com_alarme": 0,
+              "detectado": false,
+              "primeiro_alarme_24h_antes_ate_o_fim": null,
+              "antecedencia_min": null
+            }
+          ]
+        },
+        "variante_sem_suspeitas": {
+          "pr_auc": 0.9506,
+          "f1_melhor_limiar": 0.9648,
+          "recall_em_precisao_80": 1.0,
+          "prevalencia": 0.0933,
+          "pr_auc_reponderada_1pct": 0.675,
+          "roc_auc": 0.9979,
+          "lift": 10.2,
+          "score_min": 0.3723,
+          "score_max": 0.6627,
+          "limiar": 0.625224,
+          "matriz_confusao": {
+            "VN": 5625,
+            "FP": 0,
+            "FN": 579,
+            "VP": 0
+          },
+          "precisao_no_limiar": null,
+          "revocacao_no_limiar": 0.0,
+          "acuracia_no_limiar": 0.9067,
+          "acuracia_sempre_normal": 0.9067,
+          "dias": 26.0,
+          "janelas_em_alarme": 0,
+          "alarmes_falsos_por_dia": 0.0,
+          "episodios_falsos_por_dia": 0.0,
+          "janelas_de_falha_detectadas": 0,
+          "janelas_de_falha": 579,
+          "evento_detectado": false,
+          "eventos": [
+            {
+              "inicio_documentado": "2020-06-05 10:00:00",
+              "fim_documentado": "2020-06-07 14:30:00",
+              "janelas_de_falha": 579,
+              "janelas_de_falha_com_alarme": 0,
+              "detectado": false,
+              "primeiro_alarme_24h_antes_ate_o_fim": null,
+              "antecedencia_min": null
+            }
+          ]
+        },
+        "variante_sem_nivel_oleo": {
+          "pr_auc": 0.9444,
+          "f1_melhor_limiar": 0.9707,
+          "recall_em_precisao_80": 1.0,
+          "prevalencia": 0.0933,
+          "pr_auc_reponderada_1pct": 0.6465,
+          "roc_auc": 0.9975,
+          "lift": 10.1,
+          "score_min": 0.3622,
+          "score_max": 0.6744,
+          "limiar": 0.642295,
+          "matriz_confusao": {
+            "VN": 5625,
+            "FP": 0,
+            "FN": 579,
+            "VP": 0
+          },
+          "precisao_no_limiar": null,
+          "revocacao_no_limiar": 0.0,
+          "acuracia_no_limiar": 0.9067,
+          "acuracia_sempre_normal": 0.9067,
+          "dias": 26.0,
+          "janelas_em_alarme": 0,
+          "alarmes_falsos_por_dia": 0.0,
+          "episodios_falsos_por_dia": 0.0,
+          "janelas_de_falha_detectadas": 0,
+          "janelas_de_falha": 579,
+          "evento_detectado": false,
+          "eventos": [
+            {
+              "inicio_documentado": "2020-06-05 10:00:00",
+              "fim_documentado": "2020-06-07 14:30:00",
+              "janelas_de_falha": 579,
+              "janelas_de_falha_com_alarme": 0,
+              "detectado": false,
+              "primeiro_alarme_24h_antes_ate_o_fim": null,
+              "antecedencia_min": null
+            }
+          ]
+        }
+      }
+    },
+    "privado": {
+      "janelas": 14785,
+      "janelas_falha": 56,
+      "prevalencia": 0.0038,
+      "linhas_de_base_main_pdf_C4": {
+        "trivial": 0.004,
+        "rf_referencia": 0.062
+      },
+      "modelos": {
+        "principal": {
+          "pr_auc": 0.2848,
+          "f1_melhor_limiar": 0.4648,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.0038,
+          "pr_auc_reponderada_1pct": 0.5006,
+          "roc_auc": 0.9828,
+          "lift": 75.2,
+          "score_min": 0.362,
+          "score_max": 0.6665,
+          "limiar": 0.637955,
+          "matriz_confusao": {
+            "VN": 14729,
+            "FP": 0,
+            "FN": 56,
+            "VP": 0
+          },
+          "precisao_no_limiar": null,
+          "revocacao_no_limiar": 0.0,
+          "acuracia_no_limiar": 0.9962,
+          "acuracia_sempre_normal": 0.9962,
+          "dias": 62.2,
+          "janelas_em_alarme": 0,
+          "alarmes_falsos_por_dia": 0.0,
+          "episodios_falsos_por_dia": 0.0,
+          "janelas_de_falha_detectadas": 0,
+          "janelas_de_falha": 56,
+          "evento_detectado": false,
+          "eventos": [
+            {
+              "inicio_documentado": "2020-07-15 14:30:00",
+              "fim_documentado": "2020-07-15 19:00:00",
+              "janelas_de_falha": 56,
+              "janelas_de_falha_com_alarme": 0,
+              "detectado": false,
+              "primeiro_alarme_24h_antes_ate_o_fim": null,
+              "antecedencia_min": null
+            }
+          ]
+        },
+        "variante_sem_suspeitas": {
+          "pr_auc": 0.1717,
+          "f1_melhor_limiar": 0.3313,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.0038,
+          "pr_auc_reponderada_1pct": 0.3437,
+          "roc_auc": 0.9777,
+          "lift": 45.3,
+          "score_min": 0.3721,
+          "score_max": 0.6527,
+          "limiar": 0.625224,
+          "matriz_confusao": {
+            "VN": 14729,
+            "FP": 0,
+            "FN": 56,
+            "VP": 0
+          },
+          "precisao_no_limiar": null,
+          "revocacao_no_limiar": 0.0,
+          "acuracia_no_limiar": 0.9962,
+          "acuracia_sempre_normal": 0.9962,
+          "dias": 62.2,
+          "janelas_em_alarme": 0,
+          "alarmes_falsos_por_dia": 0.0,
+          "episodios_falsos_por_dia": 0.0,
+          "janelas_de_falha_detectadas": 0,
+          "janelas_de_falha": 56,
+          "evento_detectado": false,
+          "eventos": [
+            {
+              "inicio_documentado": "2020-07-15 14:30:00",
+              "fim_documentado": "2020-07-15 19:00:00",
+              "janelas_de_falha": 56,
+              "janelas_de_falha_com_alarme": 0,
+              "detectado": false,
+              "primeiro_alarme_24h_antes_ate_o_fim": null,
+              "antecedencia_min": null
+            }
+          ]
+        },
+        "variante_sem_nivel_oleo": {
+          "pr_auc": 0.2474,
+          "f1_melhor_limiar": 0.4348,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.0038,
+          "pr_auc_reponderada_1pct": 0.4541,
+          "roc_auc": 0.9815,
+          "lift": 65.3,
+          "score_min": 0.3614,
+          "score_max": 0.6695,
+          "limiar": 0.642295,
+          "matriz_confusao": {
+            "VN": 14729,
+            "FP": 0,
+            "FN": 56,
+            "VP": 0
+          },
+          "precisao_no_limiar": null,
+          "revocacao_no_limiar": 0.0,
+          "acuracia_no_limiar": 0.9962,
+          "acuracia_sempre_normal": 0.9962,
+          "dias": 62.2,
+          "janelas_em_alarme": 0,
+          "alarmes_falsos_por_dia": 0.0,
+          "episodios_falsos_por_dia": 0.0,
+          "janelas_de_falha_detectadas": 0,
+          "janelas_de_falha": 56,
+          "evento_detectado": false,
+          "eventos": [
+            {
+              "inicio_documentado": "2020-07-15 14:30:00",
+              "fim_documentado": "2020-07-15 19:00:00",
+              "janelas_de_falha": 56,
+              "janelas_de_falha_com_alarme": 0,
+              "detectado": false,
+              "primeiro_alarme_24h_antes_ate_o_fim": null,
+              "antecedencia_min": null
+            }
+          ]
+        }
+      }
+    }
+  },
+  "segundos": 10.8,
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}
