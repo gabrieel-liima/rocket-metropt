@@ -1,0 +1,306 @@
+{
+  "limiar": {
+    "quantil_normal": 0.999,
+    "persistencia_m": 3,
+    "persistencia_n": 4
+  },
+  "resultados": {
+    "isolation_forest": {
+      "A": {
+        "por_semente": [
+          {
+            "semente": 0,
+            "limiar": 0.6406,
+            "pr_auc_reponderada_causal": 0.2322,
+            "dias": 34.5,
+            "janelas_em_alarme": 168,
+            "alarmes_falsos_por_dia": 3.57,
+            "episodios_falsos_por_dia": 0.61,
+            "janelas_de_falha_detectadas": 45,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 1,
+            "limiar": 0.6438,
+            "pr_auc_reponderada_causal": 0.3037,
+            "dias": 34.5,
+            "janelas_em_alarme": 39,
+            "alarmes_falsos_por_dia": 0.44,
+            "episodios_falsos_por_dia": 0.12,
+            "janelas_de_falha_detectadas": 24,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 2,
+            "limiar": 0.6378,
+            "pr_auc_reponderada_causal": 0.2678,
+            "dias": 34.5,
+            "janelas_em_alarme": 80,
+            "alarmes_falsos_por_dia": 1.57,
+            "episodios_falsos_por_dia": 0.17,
+            "janelas_de_falha_detectadas": 26,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 3,
+            "limiar": 0.6426,
+            "pr_auc_reponderada_causal": 0.2835,
+            "dias": 34.5,
+            "janelas_em_alarme": 89,
+            "alarmes_falsos_por_dia": 1.57,
+            "episodios_falsos_por_dia": 0.23,
+            "janelas_de_falha_detectadas": 35,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 4,
+            "limiar": 0.6478,
+            "pr_auc_reponderada_causal": 0.4306,
+            "dias": 34.5,
+            "janelas_em_alarme": 122,
+            "alarmes_falsos_por_dia": 1.71,
+            "episodios_falsos_por_dia": 0.09,
+            "janelas_de_falha_detectadas": 63,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          }
+        ],
+        "media": {
+          "alarmes_falsos_por_dia": 1.772,
+          "episodios_falsos_por_dia": 0.244,
+          "janelas_de_falha_detectadas": 38.6,
+          "pr_auc_reponderada_causal": 0.304
+        },
+        "evento_detectado_em_quantas_sementes": 5
+      },
+      "B": {
+        "por_semente": [
+          {
+            "semente": 0,
+            "limiar": 0.6396,
+            "pr_auc_reponderada_causal": 0.1916,
+            "dias": 30.0,
+            "janelas_em_alarme": 4,
+            "alarmes_falsos_por_dia": 0.07,
+            "episodios_falsos_por_dia": 0.03,
+            "janelas_de_falha_detectadas": 2,
+            "janelas_de_falha": 290,
+            "evento_detectado": true
+          },
+          {
+            "semente": 1,
+            "limiar": 0.639,
+            "pr_auc_reponderada_causal": 0.1829,
+            "dias": 30.0,
+            "janelas_em_alarme": 0,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 0,
+            "janelas_de_falha": 290,
+            "evento_detectado": false
+          },
+          {
+            "semente": 2,
+            "limiar": 0.6416,
+            "pr_auc_reponderada_causal": 0.218,
+            "dias": 30.0,
+            "janelas_em_alarme": 4,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 4,
+            "janelas_de_falha": 290,
+            "evento_detectado": true
+          },
+          {
+            "semente": 3,
+            "limiar": 0.6519,
+            "pr_auc_reponderada_causal": 0.1764,
+            "dias": 30.0,
+            "janelas_em_alarme": 0,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 0,
+            "janelas_de_falha": 290,
+            "evento_detectado": false
+          },
+          {
+            "semente": 4,
+            "limiar": 0.6429,
+            "pr_auc_reponderada_causal": 0.2032,
+            "dias": 30.0,
+            "janelas_em_alarme": 4,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 4,
+            "janelas_de_falha": 290,
+            "evento_detectado": true
+          }
+        ],
+        "media": {
+          "alarmes_falsos_por_dia": 0.014,
+          "episodios_falsos_por_dia": 0.006,
+          "janelas_de_falha_detectadas": 2.0,
+          "pr_auc_reponderada_causal": 0.194
+        },
+        "evento_detectado_em_quantas_sementes": 3
+      },
+      "desempate_alarmes_falsos_por_dia_media_blocos": 0.893
+    },
+    "combinado": {
+      "A": {
+        "por_semente": [
+          {
+            "semente": 0,
+            "limiar": 0.9949,
+            "pr_auc_reponderada_causal": 0.4721,
+            "dias": 34.5,
+            "janelas_em_alarme": 341,
+            "alarmes_falsos_por_dia": 7.8,
+            "episodios_falsos_por_dia": 0.78,
+            "janelas_de_falha_detectadas": 72,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 1,
+            "limiar": 0.9932,
+            "pr_auc_reponderada_causal": 0.4718,
+            "dias": 34.5,
+            "janelas_em_alarme": 289,
+            "alarmes_falsos_por_dia": 6.32,
+            "episodios_falsos_por_dia": 0.67,
+            "janelas_de_falha_detectadas": 71,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 2,
+            "limiar": 0.9939,
+            "pr_auc_reponderada_causal": 0.384,
+            "dias": 34.5,
+            "janelas_em_alarme": 251,
+            "alarmes_falsos_por_dia": 5.28,
+            "episodios_falsos_por_dia": 0.67,
+            "janelas_de_falha_detectadas": 69,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 3,
+            "limiar": 0.9941,
+            "pr_auc_reponderada_causal": 0.4509,
+            "dias": 34.5,
+            "janelas_em_alarme": 327,
+            "alarmes_falsos_por_dia": 7.4,
+            "episodios_falsos_por_dia": 0.81,
+            "janelas_de_falha_detectadas": 72,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          },
+          {
+            "semente": 4,
+            "limiar": 0.994,
+            "pr_auc_reponderada_causal": 0.6051,
+            "dias": 34.5,
+            "janelas_em_alarme": 192,
+            "alarmes_falsos_por_dia": 3.48,
+            "episodios_falsos_por_dia": 0.52,
+            "janelas_de_falha_detectadas": 72,
+            "janelas_de_falha": 81,
+            "evento_detectado": true
+          }
+        ],
+        "media": {
+          "alarmes_falsos_por_dia": 6.056,
+          "episodios_falsos_por_dia": 0.69,
+          "janelas_de_falha_detectadas": 71.2,
+          "pr_auc_reponderada_causal": 0.477
+        },
+        "evento_detectado_em_quantas_sementes": 5
+      },
+      "B": {
+        "por_semente": [
+          {
+            "semente": 0,
+            "limiar": 0.6396,
+            "pr_auc_reponderada_causal": 0.1916,
+            "dias": 30.0,
+            "janelas_em_alarme": 4,
+            "alarmes_falsos_por_dia": 0.07,
+            "episodios_falsos_por_dia": 0.03,
+            "janelas_de_falha_detectadas": 2,
+            "janelas_de_falha": 290,
+            "evento_detectado": true
+          },
+          {
+            "semente": 1,
+            "limiar": 0.639,
+            "pr_auc_reponderada_causal": 0.1829,
+            "dias": 30.0,
+            "janelas_em_alarme": 0,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 0,
+            "janelas_de_falha": 290,
+            "evento_detectado": false
+          },
+          {
+            "semente": 2,
+            "limiar": 0.6416,
+            "pr_auc_reponderada_causal": 0.218,
+            "dias": 30.0,
+            "janelas_em_alarme": 4,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 4,
+            "janelas_de_falha": 290,
+            "evento_detectado": true
+          },
+          {
+            "semente": 3,
+            "limiar": 0.6519,
+            "pr_auc_reponderada_causal": 0.1764,
+            "dias": 30.0,
+            "janelas_em_alarme": 0,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 0,
+            "janelas_de_falha": 290,
+            "evento_detectado": false
+          },
+          {
+            "semente": 4,
+            "limiar": 0.6429,
+            "pr_auc_reponderada_causal": 0.2032,
+            "dias": 30.0,
+            "janelas_em_alarme": 4,
+            "alarmes_falsos_por_dia": 0.0,
+            "episodios_falsos_por_dia": 0.0,
+            "janelas_de_falha_detectadas": 4,
+            "janelas_de_falha": 290,
+            "evento_detectado": true
+          }
+        ],
+        "media": {
+          "alarmes_falsos_por_dia": 0.014,
+          "episodios_falsos_por_dia": 0.006,
+          "janelas_de_falha_detectadas": 2.0,
+          "pr_auc_reponderada_causal": 0.194
+        },
+        "evento_detectado_em_quantas_sementes": 3
+      },
+      "desempate_alarmes_falsos_por_dia_media_blocos": 3.035
+    }
+  },
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}

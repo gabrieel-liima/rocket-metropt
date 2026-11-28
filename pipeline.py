@@ -544,8 +544,8 @@ def modelo_operacional(alg: str, X: pd.DataFrame, y: np.ndarray, cfg: dict, cols
 
 def pontuar_operacional(m: dict, X: pd.DataFrame) -> np.ndarray:
     s_if = pontuar(m["if"], X[m["cols_if"]])
-    if m["algoritmo"] == "isolation_forest":
-        return s_if
+    if m["algoritmo"] == "isolation_forest" or "rf" not in m:
+        return s_if                     # combinado sem Random Forest = literalmente o Isolation Forest
     p = percentil_ref(m["ref_if"], s_if)
     if "rf" in m:
         p = (p + percentil_ref(m["ref_rf"], m["rf"].predict_proba(X[m["cols_rf"]])[:, 1])) / 2
@@ -599,6 +599,70 @@ def etapa_limiar(caminho_cfg: str) -> dict:
     return saida
 
 
+# ------------------------------------------------------------------ congelamento (etapa 5)
+def sha256(caminho: Path) -> str:
+    import hashlib
+    return hashlib.sha256(Path(caminho).read_bytes()).hexdigest()
+
+
+def etapa_congelar(caminho_cfg: str) -> dict:
+    """Aplica o critério aos resultados já gravados, treina o principal e as variantes com todo o treino
+    oficial, e grava modelos, limiares e hashes em CONGELADO.json. Não lê nada dos testes."""
+    import subprocess
+    import joblib
+    cfg = carregar_config(caminho_cfg)
+    res = RAIZ / cfg["saida"]
+    wf = json.loads((res / "etapa3_walkforward" / "walkforward.json").read_text(encoding="utf-8"))["resultados"]
+    lim = json.loads((res / "etapa5_limiar" / "limiar_e_desempate.json").read_text(encoding="utf-8"))["resultados"]
+    diag = json.loads((res / "etapa4_diagnostico" / "diagnostico.json").read_text(encoding="utf-8"))
+    oleo = json.loads((res / "etapa4_diagnostico" / "variante_sem_nivel_oleo.json").read_text(encoding="utf-8"))
+
+    # 1) critério: maior nota no pior bloco; empate = faixas sobrepostas; desempate = alarmes falsos por dia
+    base = ("constante", "isolation_forest", "random_forest", "combinado")
+    nota = {a: wf[a]["nota_pior_bloco"] for a in base}
+    melhor = max(base, key=lambda a: nota[a]["media"])
+    empatados = [a for a in base if nota[a]["max"] >= nota[melhor]["min"] and nota[melhor]["max"] >= nota[a]["min"]]
+    vencedor = min(empatados, key=lambda a: lim[a]["desempate_alarmes_falsos_por_dia_media_blocos"]) \
+        if len(empatados) > 1 else melhor
+    if vencedor not in ("isolation_forest", "combinado"):
+        raise SystemExit(f"vencedor inesperado ({vencedor}): revisar antes de congelar")
+
+    # 2) as variantes do vencedor (regra anti-troca: só para testar hipóteses)
+    c = conjuntos(caminho_cfg)["treino"]
+    todas = list(c.X.columns)
+    sus_if = set(diag["suspeitas_e_removidas"]["isolation_forest"]["todas"])
+    sus_rf = set(diag["suspeitas_e_removidas"]["random_forest"]["todas"])
+    fora_oleo = set(oleo["removidas"])
+    configs = {
+        "principal": (todas, todas),
+        "variante_sem_suspeitas": ([x for x in todas if x not in sus_if], [x for x in todas if x not in sus_rf]),
+        "variante_sem_nivel_oleo": ([x for x in todas if x not in fora_oleo], [x for x in todas if x not in fora_oleo]),
+    }
+    pasta = res / "congelado"
+    pasta.mkdir(parents=True, exist_ok=True)
+    registro = {"vencedor": vencedor, "empatados": empatados,
+                "nota_pior_bloco": {a: nota[a] for a in base},
+                "desempate_alarmes_falsos_por_dia": {a: lim[a]["desempate_alarmes_falsos_por_dia_media_blocos"]
+                                                     for a in ("isolation_forest", "combinado")},
+                "treino": {"janelas": int(len(c.y)), "janelas_normais": int((c.y == 0).sum()), "semente": cfg["semente"]},
+                "modelos": {}}
+    for nome, (ci, cr) in configs.items():
+        m = modelo_operacional(vencedor, c.X, c.y, cfg, ci, cr)
+        arq = pasta / f"{nome}.joblib"
+        joblib.dump(m, arq)
+        registro["modelos"][nome] = {"arquivo": arq.name, "sha256": sha256(arq), "limiar": round(m["limiar"], 6),
+                                     "n_caracteristicas_if": len(ci),
+                                     "removidas_if": sorted(set(todas) - set(ci))}
+    commit = subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    registro["congelado_em"] = {"commit": commit, "pipeline.py": sha256(RAIZ / "pipeline.py"),
+                                "config": sha256(caminho_cfg), "CRITERIO.md": sha256(RAIZ / "CRITERIO.md")}
+    registro["versoes"] = versoes()
+    registro["regra_anti_troca"] = ("O principal é o escolhido pelo critério na validação; as variantes só testam "
+                                    "hipóteses e não o substituem, mesmo que vão melhor no privado.")
+    (RAIZ / "CONGELADO.json").write_text(json.dumps(registro, indent=2, ensure_ascii=False), encoding="utf-8")
+    return registro
+
+
 def versoes() -> dict:
     import scipy
     import sklearn
@@ -609,7 +673,8 @@ def versoes() -> dict:
 ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": etapa_walkforward,
           "diagnostico": etapa_diagnostico,
           "variante_oleo": etapa_variante_oleo,
-          "limiar": etapa_limiar}
+          "limiar": etapa_limiar,
+          "congelar": etapa_congelar}
 
 
 def main(argv=None):
