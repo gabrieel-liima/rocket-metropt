@@ -1,5 +1,5 @@
-# Versões usadas no desenvolvimento (Python 3.12 ou 3.13). Fixadas para reprodutibilidade:
-# a mesma semente dá florestas diferentes em versões diferentes do scikit-learn (main.pdf, B.4).
+# Versões EXATAS usadas no desenvolvimento (Python 3.12 ou 3.13). scikit-learn e numpy mudam os números:
+# a mesma semente dá florestas diferentes em versões diferentes (main.pdf, B.4). Não troque sem rodar de novo.
 numpy==2.5.3
 pandas==3.0.5
 scipy==1.18.1

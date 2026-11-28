@@ -10,3 +10,7 @@ Etapa 2 — aprovada por gabriel vitorio lima e lima em 28/11/2026. Conferido: t
 (21468/290 e 8103/81) e acaso (0,010), iguais à aula 4, seção 7; diferença do Random Forest
 explicada pela versão do scikit-learn (main.pdf B.4). Comparação feita com apoio de um segundo
 assistente de IA, usado como revisor; li o resultado e a explicação antes de aprovar.
+
+Etapa 3 — revisada por gabriel vitorio lima e lima em 28/11/2026. Conferido: blocos e contagens; decisão de manter o
+scikit-learn 1.9.1 (Colab sem reinício). Pedidas correções no critério: prevalência e modelo
+combinado. Revisão feita com apoio de um segundo assistente de IA; li e decidi.
