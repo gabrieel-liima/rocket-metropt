@@ -668,6 +668,192 @@ def etapa_congelar(caminho_cfg: str) -> dict:
     return registro
 
 
+# ------------------------------------------------------------------ avaliação única nos testes (etapa 6)
+FUNCOES_CONGELADAS = ("carregar_bruto", "rotular", "dividir", "janelar", "_caracteristicas", "preparar",
+                      "pontuar", "pontuar_operacional", "percentil_ref", "com_persistencia")
+LINHAS_DE_BASE = {  # main.pdf, tabela C.4 (scoring/baselines.yml do curso)
+    "publico": {"trivial": 0.093, "rf_referencia": 0.432},
+    "privado": {"trivial": 0.004, "rf_referencia": 0.062},
+}
+
+
+def _fontes(codigo: str) -> dict:
+    import ast
+    arvore = ast.parse(codigo)
+    return {n.name: ast.get_source_segment(codigo, n) for n in arvore.body
+            if isinstance(n, ast.FunctionDef) and n.name in FUNCOES_CONGELADAS}
+
+
+def conferir_congelamento(caminho_cfg: str) -> dict:
+    """Recusa rodar se qualquer coisa que define o score mudou desde o congelamento."""
+    import subprocess
+    arq = RAIZ / "CONGELADO.json"
+    if not arq.exists():
+        raise SystemExit("CONGELADO.json não existe: congele antes (etapa 5).")
+    cong = json.loads(arq.read_text(encoding="utf-8"))
+    log = []
+    for nome, info in cong["modelos"].items():
+        arq_m = RAIZ / "resultados" / "congelado" / info["arquivo"]
+        h = sha256(arq_m) if arq_m.exists() else "arquivo ausente"
+        if h != info["sha256"]:
+            raise SystemExit(f"hash do modelo {nome} não confere: {h} != {info['sha256']}")
+        log.append(f"OK hash {nome}: {h[:12]}")
+    commit = cong["congelado_em"]["commit"]
+    antigo = subprocess.run(["git", "-C", str(RAIZ), "show", f"{commit}:pipeline.py"],
+                            capture_output=True, text=True, check=True).stdout
+    agora, antes = _fontes((RAIZ / "pipeline.py").read_text(encoding="utf-8")), _fontes(antigo)
+    for f in FUNCOES_CONGELADAS:
+        if agora.get(f) != antes.get(f):
+            raise SystemExit(f"a função {f} mudou desde o congelamento ({commit[:7]})")
+    log.append(f"OK {len(FUNCOES_CONGELADAS)} funções de pontuação idênticas às do commit {commit[:7]}")
+    cfg_antes = yaml.safe_load(subprocess.run(["git", "-C", str(RAIZ), "show", f"{commit}:config/rocket.yaml"],
+                                              capture_output=True, text=True, check=True).stdout)
+    cfg_agora = carregar_config(caminho_cfg)
+    for secao in ("dados", "falhas", "divisao", "janelas", "limiar", "modelos", "semente"):
+        if cfg_antes[secao] != cfg_agora[secao]:
+            raise SystemExit(f"a seção '{secao}' da configuração mudou desde o congelamento")
+    log.append("OK configuração (dados, falhas, divisão, janelas, limiar, modelos, semente) igual à congelada")
+    return {"congelado": cong, "log": log}
+
+
+def avaliar(m: dict, c: Conjunto, cfg: dict, eventos: list) -> dict:
+    """Métricas de um modelo congelado num conjunto. O score é o bruto (−score_samples do Isolation Forest);
+    a persistência só entra nos alarmes e na matriz de confusão."""
+    from sklearn.metrics import confusion_matrix, roc_auc_score
+    s = pontuar_operacional(m, c.X)
+    acima = s >= m["limiar"]
+    alarme = com_persistencia(acima, cfg["limiar"]["persistencia_m"], cfg["limiar"]["persistencia_n"])
+    vn, fp, fn, vp = confusion_matrix(c.y, alarme.astype(int), labels=[0, 1]).ravel()
+    prev = float(c.y.mean())
+    r = {**metricas(c.y, s), "pr_auc_reponderada_1pct": round(pr_auc_reponderada(c.y, s, 0.01), 4),
+         "roc_auc": round(float(roc_auc_score(c.y, s)), 4), "lift": round(metricas(c.y, s)["pr_auc"] / prev, 1),
+         "score_min": round(float(s.min()), 4), "score_max": round(float(s.max()), 4),
+         "limiar": round(m["limiar"], 6),
+         "matriz_confusao": {"VN": int(vn), "FP": int(fp), "FN": int(fn), "VP": int(vp)},
+         "precisao_no_limiar": round(vp / (vp + fp), 4) if vp + fp else None,
+         "revocacao_no_limiar": round(vp / (vp + fn), 4) if vp + fn else None,
+         "acuracia_no_limiar": round((vp + vn) / len(c.y), 4), "acuracia_sempre_normal": round(1 - prev, 4),
+         **resumo_alarmes(alarme, c.y, c.inicio)}
+    r["eventos"] = []
+    for ini, fim in eventos:
+        ini, fim = pd.Timestamp(ini), pd.Timestamp(fim)
+        # o alarme de uma janela só pode tocar quando ela termina: o instante do alarme é o fim da janela
+        cand = alarme & np.asarray((c.fim >= ini - pd.Timedelta("24h")) & (c.fim <= fim))
+        dentro = alarme & (c.y == 1)
+        primeiro = c.fim[cand].min() if cand.any() else None
+        r["eventos"].append({
+            "inicio_documentado": str(ini), "fim_documentado": str(fim),
+            "janelas_de_falha": int((c.y == 1).sum()), "janelas_de_falha_com_alarme": int(dentro.sum()),
+            "detectado": bool(dentro.any()),
+            "primeiro_alarme_24h_antes_ate_o_fim": str(primeiro) if primeiro is not None else None,
+            "antecedencia_min": round((ini - primeiro).total_seconds() / 60, 1) if primeiro is not None else None})
+    return r, s, alarme
+
+
+def figuras_teste(nome: str, c: Conjunto, scores: dict, alarme_principal: np.ndarray, limiar: float,
+                  eventos: list, pasta: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from sklearn.metrics import precision_recall_curve
+    cores = {"principal": "#2a78d6", "variante_sem_suspeitas": "#eb6834", "variante_sem_nivel_oleo": "#1baf7a"}
+    fig, ax = plt.subplots(figsize=(6.4, 4.4))
+    for k, s in scores.items():
+        p, r, _ = precision_recall_curve(c.y, s)
+        ax.plot(r, p, drawstyle="steps-post", lw=2 if k == "principal" else 1.3, color=cores[k],
+                label=f"{k.replace('_', ' ')}: PR-AUC {metricas(c.y, s)['pr_auc']:.3f}")
+    ax.axhline(c.y.mean(), ls="--", color="#898781", label=f"acaso (prevalência {c.y.mean():.4f})")
+    ax.set_xlabel("revocação"); ax.set_ylabel("precisão"); ax.set_ylim(0, 1.02)
+    ax.set_title(f"Curva precisão–revocação, teste {nome}", loc="left", fontweight="bold")
+    ax.legend(fontsize=8, frameon=False); ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(); fig.savefig(pasta / f"curva_pr_{nome}.png", dpi=150); plt.close(fig)
+
+    from sklearn.metrics import confusion_matrix
+    mat = confusion_matrix(c.y, alarme_principal.astype(int), labels=[0, 1])
+    fig, ax = plt.subplots(figsize=(4.6, 4))
+    ax.imshow(np.log1p(mat), cmap="Blues", vmax=np.log1p(mat.max()) * 1.4)
+    for (i, j), v in np.ndenumerate(mat):
+        ax.text(j, i, f"{[['VN', 'FP'], ['FN', 'VP']][i][j]}\n{v:,}".replace(",", "."), ha="center", va="center", fontsize=12)
+    ax.set_xticks([0, 1], ["normal", "alarme"]); ax.set_yticks([0, 1], ["normal", "falha"])
+    ax.set_xlabel("previsto (limiar + 3 de 4)"); ax.set_ylabel("real")
+    ax.set_title(f"Matriz de confusão, teste {nome}", loc="left", fontweight="bold")
+    fig.tight_layout(); fig.savefig(pasta / f"matriz_confusao_{nome}.png", dpi=150); plt.close(fig)
+
+    for ini, fim in eventos:
+        ini, fim = pd.Timestamp(ini), pd.Timestamp(fim)
+        z = np.asarray((c.fim >= ini - pd.Timedelta("36h")) & (c.fim <= fim + pd.Timedelta("12h")))
+        fig, ax = plt.subplots(figsize=(10, 3.4))
+        ax.axvspan(ini, fim, color="#d03b3b", alpha=0.15, lw=0, label="falha documentada")
+        ax.plot(c.fim[z], scores["principal"][z], color="#2a78d6", lw=0.9, label="score do Isolation Forest")
+        ax.axhline(limiar, color="black", ls="--", lw=1, label=f"limiar {limiar:.3f}")
+        ax.plot(c.fim[z & alarme_principal], scores["principal"][z & alarme_principal], ".", color="#d03b3b",
+                ms=4, label="alarme (3 de 4)")
+        ax.set_ylabel("score"); ax.legend(fontsize=8, frameon=False, ncols=4, loc="upper left")
+        ax.set_title(f"Score em torno do evento de {ini:%d/%m} (teste {nome}); eixo = fim de cada janela",
+                     loc="left", fontweight="bold")
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout(); fig.savefig(pasta / f"evento_{ini:%m%d}_{nome}.png", dpi=150); plt.close(fig)
+
+
+def etapa_teste(caminho_cfg: str, simulacao: bool = False) -> dict:
+    """Etapa 6: avaliação ÚNICA dos modelos congelados no teste público e no privado."""
+    import joblib
+    import subprocess
+    cfg = carregar_config(caminho_cfg)
+    pasta = RAIZ / cfg["saida"] / ("etapa6_simulacao" if simulacao else "etapa6_teste")
+    trava = pasta / "EXECUCAO_UNICA.json"
+    if not simulacao and trava.exists():
+        raise SystemExit(f"A etapa 6 já foi executada ({trava}). Ela roda uma única vez.")
+    t0 = time.time()
+    conf = conferir_congelamento(caminho_cfg)
+    for linha in conf["log"]:
+        print(linha, flush=True)
+    sujo = subprocess.run(["git", "-C", str(RAIZ), "status", "--porcelain", "pipeline.py", "config"],
+                          capture_output=True, text=True).stdout.strip()
+    if sujo and not simulacao:
+        raise SystemExit("pipeline.py ou config/ com alterações não registradas: faça o commit antes.")
+    head = subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    modelos = {n: joblib.load(RAIZ / "resultados/congelado" / i["arquivo"]) for n, i in conf["congelado"]["modelos"].items()}
+    pasta.mkdir(parents=True, exist_ok=True)
+    if simulacao:   # teste do código no bloco A da validação, com modelos treinados só no ajuste
+        c = conjuntos(caminho_cfg)["treino"]
+        b = cfg["validacao"]["blocos"]["A"]
+        aj, va, _ = separar_ajuste_validacao(c, b["inicio_validacao"], b["fim_validacao"], cfg["validacao"]["folga_janelas"])
+        todas = list(c.X.columns)
+        modelos = {"principal": modelo_operacional("isolation_forest", c.X[aj], c.y[aj], cfg, todas, todas)}
+        sub = Conjunto("validacao_A", c.X[va].reset_index(drop=True), c.y[va], np.arange(int(va.sum())),
+                       c.inicio[va], c.fim[va])
+        alvos = {"validacao_A": (sub, [cfg["falhas"][1]])}
+    else:
+        cj = conjuntos(caminho_cfg)
+        alvos = {"publico": (cj["publico"], [cfg["falhas"][2]]), "privado": (cj["privado"], [cfg["falhas"][3]])}
+    saida = {"commit": head, "conferencia": conf["log"], "conjuntos": {}}
+    for nome, (c, eventos) in alvos.items():
+        print(f"--- {nome}: {len(c.y)} janelas, {int(c.y.sum())} de falha", flush=True)
+        r_nome, scores, alarme_p = {}, {}, None
+        for nm, m in modelos.items():
+            r, s, alarme = avaliar(m, c, cfg, eventos)
+            r_nome[nm], scores[nm] = r, s
+            if nm == "principal":
+                alarme_p = alarme
+            sub = pd.DataFrame({"janela_id": c.janela_id, "score": s})
+            validar_submissao(sub, c.janela_id)
+            sub.to_csv(pasta / f"submissao_{nome}_{nm}.csv", index=False)
+            print(f"{nm:25s} PR-AUC {r['pr_auc']:.4f} | reponderada 1% {r['pr_auc_reponderada_1pct']:.4f} | "
+                  f"score em [{r['score_min']}, {r['score_max']}] | submissão válida", flush=True)
+        figuras_teste(nome, c, scores, alarme_p, modelos["principal"]["limiar"], eventos, pasta)
+        saida["conjuntos"][nome] = {"janelas": int(len(c.y)), "janelas_falha": int(c.y.sum()),
+                                    "prevalencia": round(float(c.y.mean()), 4),
+                                    "linhas_de_base_main_pdf_C4": LINHAS_DE_BASE.get(nome), "modelos": r_nome}
+    saida["segundos"] = round(time.time() - t0, 1)
+    saida["versoes"] = versoes()
+    (pasta / "metricas_teste.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    if not simulacao:
+        trava.write_text(json.dumps({"executado_em": time.strftime("%Y-%m-%d %H:%M:%S"), "commit": head},
+                                    ensure_ascii=False), encoding="utf-8")
+    return saida
+
+
 def versoes() -> dict:
     import scipy
     import sklearn
@@ -679,7 +865,8 @@ ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": eta
           "diagnostico": etapa_diagnostico,
           "variante_oleo": etapa_variante_oleo,
           "limiar": etapa_limiar,
-          "congelar": etapa_congelar}
+          "congelar": etapa_congelar,
+          "simulacao_teste": lambda c: etapa_teste(c, simulacao=True), "teste": etapa_teste}
 
 
 def main(argv=None):

@@ -1,0 +1,68 @@
+{
+  "commit": "c9a8b4c1c0ce8186b21db2623482a5340943b468",
+  "conferencia": [
+    "OK hash principal: c01737641ebe",
+    "OK hash variante_sem_suspeitas: a1748393567d",
+    "OK hash variante_sem_nivel_oleo: b69b976dd2c1",
+    "OK 10 funções de pontuação idênticas às do commit 073b1fb",
+    "OK configuração (dados, falhas, divisão, janelas, limiar, modelos, semente) igual à congelada"
+  ],
+  "conjuntos": {
+    "validacao_A": {
+      "janelas": 8103,
+      "janelas_falha": 81,
+      "prevalencia": 0.01,
+      "linhas_de_base_main_pdf_C4": null,
+      "modelos": {
+        "principal": {
+          "pr_auc": 0.3536,
+          "f1_melhor_limiar": 0.4785,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.01,
+          "pr_auc_reponderada_1pct": 0.3537,
+          "roc_auc": 0.9782,
+          "lift": 35.4,
+          "score_min": 0.3621,
+          "score_max": 0.6743,
+          "limiar": 0.64125,
+          "matriz_confusao": {
+            "VN": 7994,
+            "FP": 28,
+            "FN": 44,
+            "VP": 37
+          },
+          "precisao_no_limiar": 0.5692,
+          "revocacao_no_limiar": 0.4568,
+          "acuracia_no_limiar": 0.9911,
+          "acuracia_sempre_normal": 0.99,
+          "dias": 34.5,
+          "janelas_em_alarme": 65,
+          "alarmes_falsos_por_dia": 0.81,
+          "episodios_falsos_por_dia": 0.09,
+          "janelas_de_falha_detectadas": 37,
+          "janelas_de_falha": 81,
+          "evento_detectado": true,
+          "eventos": [
+            {
+              "inicio_documentado": "2020-05-29 23:30:00",
+              "fim_documentado": "2020-05-30 06:00:00",
+              "janelas_de_falha": 81,
+              "janelas_de_falha_com_alarme": 37,
+              "detectado": true,
+              "primeiro_alarme_24h_antes_ate_o_fim": "2020-05-30 00:21:11",
+              "antecedencia_min": -51.2
+            }
+          ]
+        }
+      }
+    }
+  },
+  "segundos": 9.1,
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}
