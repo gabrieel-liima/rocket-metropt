@@ -13,7 +13,7 @@ Integrantes: Gabriel Vitorio Lima e Lima, Danilo Cunha e James Sousa · Séries 
 ### Como rodar (Google Colab)
 1. Envie este notebook ao Colab e use **Ambiente de execução → Executar tudo**.
 2. A primeira célula clona o repositório da equipe (**REPO_URL**, já preenchido: https://github.com/gabrieel-liima/rocket-metropt). Alternativa: deixe vazio e envie o arquivo `rocket-metropt.zip` quando a célula pedir.
-3. A execução completa leva cerca de 15 minutos: cria um ambiente com as versões exatas das bibliotecas (sem reiniciar o Colab), baixa os dados da UCI, roda os testes e o pipeline inteiro, e compara com a execução oficial.
+3. A execução completa leva cerca de 25 minutos (o pipeline em ~20 min, mais a instalação): cria um ambiente com as versões exatas das bibliotecas (sem reiniciar o Colab), baixa os dados da UCI, roda os testes e o pipeline inteiro, e compara com a execução oficial.
 
 ### O que este notebook é, e o que não é
 - **Reprodução:** o pipeline roda inteiro, do zero, na pasta `resultados_reproducao/`.

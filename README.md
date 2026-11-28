@@ -6,7 +6,7 @@ Pipeline de um comando: do CSV bruto do MetroPT-3 (UCI nº 791) a um score de fa
 
 **No Google Colab (o notebook avaliado):** envie `notebooks/rocket_metropt.ipynb` ao Colab, a primeira célula
 clona https://github.com/gabrieel-liima/rocket-metropt (`REPO_URL`; vazio = enviar `rocket-metropt.zip`) e use "Executar tudo". O notebook cria um ambiente com as versões exatas
-(sem reiniciar o Colab), roda os testes e o pipeline inteiro, e compara com a execução oficial (~15 min).
+(sem reiniciar o Colab), roda os testes e o pipeline inteiro, e compara com a execução oficial (~25 min: o pipeline em ~20 min, mais a instalação; 1230 s na execução final).
 
 **Localmente:**
 ```
