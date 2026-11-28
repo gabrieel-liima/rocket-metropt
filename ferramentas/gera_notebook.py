@@ -54,9 +54,14 @@ code(r'''
 VENV = RAIZ / "venv"
 PY = VENV / "bin" / "python"
 if not PY.exists():
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
-    subprocess.run([sys.executable, "-m", "uv", "venv", "-q", "--python", "3.12", str(VENV)], check=True)
-    subprocess.run([sys.executable, "-m", "uv", "pip", "install", "-q", "-p", str(PY), "-r", "requirements.txt"], check=True)
+    import shutil
+    if shutil.which("uv"):
+        UV = [shutil.which("uv")]
+    else:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+        UV = [sys.executable, "-m", "uv"]
+    subprocess.run([*UV, "venv", "-q", "--python", "3.12", str(VENV)], check=True)
+    subprocess.run([*UV, "pip", "install", "-q", "-p", str(PY), "-r", "requirements.txt"], check=True)
 print(subprocess.run([str(PY), "-c", "import platform, numpy, pandas, scipy, sklearn; "
                       "print('python', platform.python_version(), '| numpy', numpy.__version__, '| pandas', pandas.__version__, "
                       "'| scipy', scipy.__version__, '| scikit-learn', sklearn.__version__)"],
