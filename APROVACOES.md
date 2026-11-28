@@ -19,3 +19,9 @@ Etapa 3 (critério v2) — aprovada por gabriel vitorio lima e lima em 28/11/202
 conforme a aula 5, seção 3 (a sugestão do revisor de usar o lift estava errada e foi corrigida);
 empate estrutural entre Isolation Forest e combinado; regra mantida sem favorecer nenhum dos dois.
 Revisão feita com apoio de um segundo assistente de IA; li e decidi.
+
+Etapa 4 — aprovada por gabriel vitorio lima e lima em 28/11/2026. Conferido: regra registrada antes dos resultados;
+tabela com o número que tornou cada característica suspeita; a piora das variantes e a explicação
+(PSI medido em semanas com falha). Decisões: manter a regra; incluir a variante 'sem nível do
+óleo', declarada como posterior à etapa 4. Revisão feita com apoio de um segundo assistente de
+IA; li e decidi.

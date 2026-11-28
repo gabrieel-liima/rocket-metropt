@@ -9,9 +9,11 @@ Histórico deste arquivo:
   novo, a pedido da revisão do Gabriel. Mudanças: (a) a PR-AUC de cada bloco passa a ser reponderada para
   uma prevalência comum; (b) entra o candidato combinado (média dos ranks), seguindo a aula 5, seção 18.1,
   lição 1 ("combine scores"), e o exercício 12. O público e o privado continuam intocados.
-- **Versão 3** (este texto): registrada depois da tabela do critério v2 e antes da etapa 4, a pedido da
+- **Versão 3**: registrada depois da tabela do critério v2 e antes da etapa 4, a pedido da
   revisão do Gabriel. Detalha a medida do desempate (alarmes falsos por dia; na prática, o bloco A decide) e
   para qual modelo a variante é construída.
+- **Adendo após a etapa 4** (seção no fim): variante "sem nível do óleo" e regra anti-troca, registradas
+  depois de ver a etapa 4 e antes de calcular a variante nova.
 
 ## Candidatos
 - score constante (linha de base trivial);
@@ -83,8 +85,37 @@ Só dados do treino oficial; nada dos testes.
 6. Os z-scores dos alarmes falsos de maio servem de evidência complementar, descrita no relatório; não
    entram na regra.
 7. Se nenhuma característica for suspeita, isso é relatado, e não há variante.
-8. A variante é medida pelo mesmo critério. Na etapa 5, o principal é o de maior nota entre o vencedor e a
-   variante; os dois são congelados juntos.
+8. A variante é medida pelo mesmo critério e congelada junto com o principal. (O texto anterior deste
+   item dizia que o principal seria "o de maior nota entre o vencedor e a variante"; ele foi substituído
+   pela regra anti-troca abaixo, decidida na revisão da etapa 4, antes de qualquer número da etapa 5.)
+
+## Adendo após a etapa 4 (registrado antes de calcular a variante nova)
+Decidido pelo Gabriel na revisão da etapa 4, depois de ver os resultados da etapa 4. A regra das
+características suspeitas fica como está (sem versão nova); a ideia de calcular o PSI só nas janelas
+normais vai para o relatório de generalização, como limitação encontrada.
+
+### Variante "sem nível do óleo" (incluída depois da etapa 4)
+- **Por quê:**
+  - a aula 5, seção 15, cita "óleo quente = falha" como o atalho típico do MetroPT-3;
+  - o método da mesma seção é "remova a suspeita e compare: se o desempenho no treino cai pouco e no
+    teste novo sobe, era atalho";
+  - o nosso número: na etapa 4, `Oil_temperature_media` teve PSI semanal máximo de 3,578 na validação do
+    bloco A, contra um teto de 2,669 no ajuste, e ficou em 11º lugar na importância do Isolation Forest,
+    uma posição fora do corte da regra.
+- **O que sai:** `Oil_temperature_media` e as suas quase cópias, isto é, as características com
+  correlação absoluta acima de 0,95 com ela, calculada só nas janelas normais do ajuste do bloco A.
+- **Para qual modelo:** como a variante "sem suspeitas", é construída para o modelo que vencer o
+  desempate da etapa 5 (do Isolation Forest e, no combinado, também do Random Forest dentro dele). As
+  duas versões possíveis são medidas agora, para não calcular nada depois do desempate.
+- O resultado na validação (blocos A e B) é mostrado na mesma tabela das outras variantes.
+
+### Regra anti-troca
+- O **modelo principal** é o escolhido por este critério entre os candidatos de base (score constante,
+  Isolation Forest, Random Forest, combinado), na validação.
+- As variantes ("sem suspeitas" e "sem nível do óleo") servem **só para testar hipóteses**. Elas são
+  congeladas junto com o principal e medidas no público e no privado uma única vez.
+- Mesmo que uma variante vá melhor no privado, ela **não substitui** o principal: isso entra no relatório
+  e no slide como achado.
 
 ## Modelo final
 - O candidato escolhido é retreinado com todo o treino oficial e com a semente fixada na configuração
