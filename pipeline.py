@@ -1153,48 +1153,50 @@ def figuras_etapa8(caminho_cfg: str, r: dict, pasta: Path) -> None:
         ax.text(sor[i] + 0.01, i + 0.2, f"{sor[i]:.3f}", va="center", fontsize=9)
         ax.text(wfa[i] + 0.01, i - 0.2, f"{wfa[i]:.3f}", va="center", fontsize=9)
     ax.set_yticks(yy, rot); ax.set_xlim(0, 1.1); ax.set_xlabel("PR-AUC reponderada para 1% (média de 5 sementes)")
-    ax.set_title(f"O sorteio infla a nota: {a['contaminacao_media']:.0%} das janelas de validação têm vizinha no ajuste")
+    ax.set_title(f"O sorteio infla o Random Forest, que usa rótulos; o Isolation Forest não ganha com ele\n"
+                 f"({a['contaminacao_media']:.1%} das janelas de validação do sorteio têm uma vizinha no ajuste)", fontsize=10)
     ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.tight_layout(); fig.savefig(pasta / "auditoria_sorteio_x_walkforward.png", dpi=150); plt.close(fig)
 
     # (b) local x honesto
     lh = r["local_x_honesto"]
-    nomes = ["validação\nabril (F1)", "validação\nmaio (F2)", "teste público\njunho (F3)", "teste privado\njulho (F4)"]
+    nomes = ["validação, abril (F1)\nmédia de 5 sementes", "validação, maio (F2)\nmédia de 5 sementes",
+             "teste público, junho (F3)\nmodelo congelado", "teste privado, julho (F4)\nmodelo congelado"]
     vals = [lh["validacao_bloco_B"]["pr_auc_reponderada"], lh["validacao_bloco_A"]["pr_auc_reponderada"],
             lh["teste_publico"]["pr_auc_reponderada"], lh["teste_privado"]["pr_auc_reponderada"]]
-    det = [f"{lh['validacao_bloco_B']['evento_detectado_sementes']} de 5 sementes",
-           f"{lh['validacao_bloco_A']['evento_detectado_sementes']} de 5 sementes",
+    det = [f"{lh['validacao_bloco_B']['evento_detectado_sementes']} de 5",
+           f"{lh['validacao_bloco_A']['evento_detectado_sementes']} de 5",
            "não" if not lh["teste_publico"]["evento_detectado"] else "sim",
            "não" if not lh["teste_privado"]["evento_detectado"] else "sim"]
-    fig, ax = plt.subplots(figsize=(7.6, 3.6))
+    fig, ax = plt.subplots(figsize=(8.6, 4.0))
     cores = [AZUL, AZUL, LARANJA, LARANJA]
     ax.bar(range(4), vals, 0.55, color=cores)
     for i, v in enumerate(vals):
         ax.text(i, v + 0.02, f"{v:.3f}", ha="center", fontsize=9)
-        ax.text(i, -0.17, f"alarme no evento:\n{det[i]}", ha="center", va="top", fontsize=8.5,
+        ax.text(i, -0.25, f"alarme no evento:\n{det[i]}", ha="center", va="top", fontsize=8.5,
                 color=CRITICO if det[i] == "não" else "black")
     ax.set_xticks(range(4), nomes, fontsize=8.5); ax.set_ylim(0, 1); ax.set_ylabel("PR-AUC reponderada para 1%")
     ax.set_title("A ordenação se manteve (em 1 evento por teste); a decisão no limiar congelado falhou")
     ax.text(0.5, 0.93, "número local (validação)", transform=ax.get_xaxis_transform(), ha="center", fontsize=8.5, color=CINZA)
     ax.text(2.5, 0.93, "número honesto (teste)", transform=ax.get_xaxis_transform(), ha="center", fontsize=8.5, color=CINZA)
-    fig.subplots_adjust(bottom=0.32, left=0.1, right=0.98, top=0.88)
+    fig.subplots_adjust(bottom=0.34, left=0.09, right=0.99, top=0.88)
     fig.savefig(pasta / "local_x_honesto.png", dpi=150); plt.close(fig)
 
     # (c) z-scores das janelas concretas
     js = r["janelas"]
-    fig, axs = plt.subplots(1, 3, figsize=(13, 4.2))
-    for ax, chave, tit, cor in ((axs[0], "F4_privado", "Maior score no F4 (julho, teste privado)", CRITICO),
+    fig, axs = plt.subplots(1, 3, figsize=(14, 4.6))
+    for ax, chave, tit, cor in ((axs[0], "F4_privado", "Maior score no F4 (julho, privado)", CRITICO),
                                 (axs[1], "F2_maio", "Maior score no F2 (maio, treino)", CRITICO),
-                                (axs[2], "alarme_falso_20_05", "Alarme falso: 20/05 (sem falha registrada)", CINZA)):
+                                (axs[2], "alarme_falso_20_05", "Alarme falso: 20/05, sem falha registrada", CINZA)):
         z = js[chave]["zscores_top10"]
         k = list(z)[::-1]
         ax.barh(range(len(k)), [z[x] for x in k], color=[AZUL if z[x] > 0 else LARANJA for x in k])
         ax.set_yticks(range(len(k)), k, fontsize=8)
         ax.axvline(0, color=CINZA, lw=0.8)
         f = js[chave]["fisica"]
-        ax.set_title(f"{tit}\n{js[chave]['inicio'][5:16]} · score {js[chave]['score']} · em carga "
-                     f"{f['janela']['ciclo_de_trabalho']:.0%} · {f['2h_antes']['partidas']} partidas em 2 h",
-                     fontsize=9.5)
+        ax.set_title(f"{tit}\njanela de {pd.Timestamp(js[chave]['inicio']):%d/%m %H:%M} · score {js[chave]['score']}\n"
+                     f"em carga {f['janela']['ciclo_de_trabalho']:.0%} da janela · {f['2h_antes']['partidas']} partidas em 2 h",
+                     fontsize=9)
         ax.set_xlabel("z (desvios da média das janelas normais)")
     fig.suptitle("O que pesou: z-scores das 10 características mais afastadas do normal "
                  "(azul = acima da média, laranja = abaixo)", x=0.01, ha="left", fontweight="bold")
@@ -1239,7 +1241,8 @@ def figuras_etapa8(caminho_cfg: str, r: dict, pasta: Path) -> None:
 
 
 # ------------------------------------------------------------------ um comando + reprodução (etapa 7)
-SEQUENCIA = ("dados", "validacao", "walkforward", "diagnostico", "variante_oleo", "limiar", "congelar", "teste")
+SEQUENCIA = ("dados", "validacao", "walkforward", "diagnostico", "variante_oleo", "limiar", "congelar", "teste",
+             "explicacao")
 
 
 def etapa_tudo(caminho_cfg: str) -> dict:

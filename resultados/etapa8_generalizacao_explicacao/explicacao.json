@@ -1,0 +1,376 @@
+{
+  "aviso": "Análise das execuções congeladas: nenhum modelo substitui o principal; o limiar não muda.",
+  "auditoria": {
+    "contaminacao_media": 0.9583,
+    "sorteio_reponderada": {
+      "isolation_forest": {
+        "media": 0.2257,
+        "min": 0.1925,
+        "max": 0.2674
+      },
+      "random_forest": {
+        "media": 0.9854,
+        "min": 0.9795,
+        "max": 0.9996
+      }
+    },
+    "walkforward_bloco_A_reponderada": {
+      "isolation_forest": {
+        "por_semente": [
+          0.2322,
+          0.3037,
+          0.2678,
+          0.2835,
+          0.4306
+        ],
+        "media": 0.3036,
+        "min": 0.2322,
+        "max": 0.4306
+      },
+      "random_forest": {
+        "por_semente": [
+          0.9029,
+          0.9057,
+          0.8628,
+          0.9065,
+          0.8923
+        ],
+        "media": 0.894,
+        "min": 0.8628,
+        "max": 0.9065
+      }
+    },
+    "walkforward_nota_pior_bloco": {
+      "isolation_forest": {
+        "bloco": "B",
+        "por_semente": [
+          0.1916,
+          0.1829,
+          0.218,
+          0.1764,
+          0.2032
+        ],
+        "media": 0.1944,
+        "min": 0.1764,
+        "max": 0.218
+      },
+      "random_forest": {
+        "bloco": "B",
+        "por_semente": [
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01
+        ],
+        "media": 0.01,
+        "min": 0.01,
+        "max": 0.01
+      }
+    }
+  },
+  "local_x_honesto": {
+    "validacao_bloco_A": {
+      "pr_auc_reponderada": 0.3036,
+      "evento_detectado_sementes": 5
+    },
+    "validacao_bloco_B": {
+      "pr_auc_reponderada": 0.1944,
+      "evento_detectado_sementes": 3
+    },
+    "teste_publico": {
+      "pr_auc": 0.9561,
+      "pr_auc_reponderada": 0.708,
+      "evento_detectado": false,
+      "janelas_de_falha": 579
+    },
+    "teste_privado": {
+      "pr_auc": 0.2848,
+      "pr_auc_reponderada": 0.5006,
+      "evento_detectado": false,
+      "janelas_de_falha": 56
+    }
+  },
+  "referencia_fisica_normal": {
+    "janela": {
+      "ciclo_de_trabalho": 0.0,
+      "partidas": 0.0
+    },
+    "2h_antes": {
+      "ciclo_de_trabalho": 0.079,
+      "partidas": 5.0
+    }
+  },
+  "janelas": {
+    "F4_privado": {
+      "inicio": "2020-07-15 17:44:19",
+      "fim": "2020-07-15 17:54:04",
+      "score": 0.6225,
+      "limiar_congelado": 0.638,
+      "acima_do_limiar": false,
+      "zscores_top10": {
+        "Oil_temperature_centroide": 9.39,
+        "TP3_centroide": 5.62,
+        "Reservoirs_centroide": 5.44,
+        "Oil_temperature_cruzamentos": 4.95,
+        "H1_rms": -4.57,
+        "Oil_temperature_entropia": 4.52,
+        "H1_cruzamentos": 4.24,
+        "H1_media": -4.06,
+        "H1_centroide": 4.02,
+        "Reservoirs_rms": -3.75
+      },
+      "fisica": {
+        "janela": {
+          "leituras": 60,
+          "ciclo_de_trabalho": 1.0,
+          "partidas": 0
+        },
+        "2h_antes": {
+          "leituras": 714,
+          "ciclo_de_trabalho": 0.997,
+          "partidas": 2
+        }
+      }
+    },
+    "F2_maio": {
+      "inicio": "2020-05-30 04:24:15",
+      "fim": "2020-05-30 04:34:00",
+      "score": 0.6471,
+      "limiar_congelado": 0.638,
+      "acima_do_limiar": true,
+      "zscores_top10": {
+        "H1_freq_dominante": 11.25,
+        "Oil_temperature_centroide": 9.08,
+        "Oil_temperature_cruzamentos": 7.46,
+        "H1_centroide": 7.44,
+        "Oil_temperature_freq_dominante": 7.36,
+        "Reservoirs_centroide": 6.77,
+        "TP3_centroide": 6.75,
+        "H1_cruzamentos": 6.66,
+        "DV_pressure_media": 6.42,
+        "Reservoirs_cruzamentos": 6.22
+      },
+      "fisica": {
+        "janela": {
+          "leituras": 60,
+          "ciclo_de_trabalho": 1.0,
+          "partidas": 0
+        },
+        "2h_antes": {
+          "leituras": 727,
+          "ciclo_de_trabalho": 1.0,
+          "partidas": 0
+        }
+      }
+    },
+    "normal_tipica": {
+      "inicio": "2020-03-16 07:39:45",
+      "fim": "2020-03-16 07:49:30",
+      "score": 0.4132,
+      "fisica": {
+        "janela": {
+          "leituras": 60,
+          "ciclo_de_trabalho": 0.0,
+          "partidas": 0
+        },
+        "2h_antes": {
+          "leituras": 727,
+          "ciclo_de_trabalho": 0.065,
+          "partidas": 5
+        }
+      }
+    },
+    "alarme_falso_20_05": {
+      "modelo": "Isolation Forest do bloco A (ajuste até 30/04, semente 42)",
+      "inicio": "2020-05-20 02:32:44",
+      "fim": "2020-05-20 02:42:29",
+      "score": 0.6632,
+      "posicao_entre_normais_da_validacao": 4,
+      "normais_na_validacao": 8022,
+      "zscores_top10": {
+        "H1_freq_dominante": 13.72,
+        "DV_pressure_media": 10.84,
+        "H1_cruzamentos": 9.63,
+        "DV_pressure_rms": 9.32,
+        "H1_centroide": 8.98,
+        "Oil_temperature_centroide": 7.8,
+        "Reservoirs_centroide": 7.43,
+        "TP3_centroide": 7.36,
+        "Oil_temperature_freq_dominante": 7.2,
+        "Oil_temperature_cruzamentos": 7.0
+      },
+      "fisica": {
+        "janela": {
+          "leituras": 60,
+          "ciclo_de_trabalho": 1.0,
+          "partidas": 0
+        },
+        "2h_antes": {
+          "leituras": 727,
+          "ciclo_de_trabalho": 0.994,
+          "partidas": 4
+        }
+      }
+    }
+  },
+  "sanidade": {
+    "pr_auc_base": {
+      "verdadeiro": 0.2848,
+      "embaralhado": 0.0124
+    },
+    "maior_queda": {
+      "verdadeiro": 0.0403,
+      "embaralhado": 0.0014
+    },
+    "top10_verdadeiro": [
+      {
+        "caracteristica": "TP2_media",
+        "queda_media": 0.0403,
+        "desvio": 0.001
+      },
+      {
+        "caracteristica": "H1_centroide",
+        "queda_media": 0.029,
+        "desvio": 0.001
+      },
+      {
+        "caracteristica": "H1_cruzamentos",
+        "queda_media": 0.0268,
+        "desvio": 0.0011
+      },
+      {
+        "caracteristica": "H1_fator_crista",
+        "queda_media": 0.0253,
+        "desvio": 0.0013
+      },
+      {
+        "caracteristica": "TP2_rms",
+        "queda_media": 0.0247,
+        "desvio": 0.0011
+      },
+      {
+        "caracteristica": "TP3_centroide",
+        "queda_media": 0.0222,
+        "desvio": 0.0008
+      },
+      {
+        "caracteristica": "Reservoirs_centroide",
+        "queda_media": 0.0157,
+        "desvio": 0.0004
+      },
+      {
+        "caracteristica": "Reservoirs_entropia",
+        "queda_media": 0.0153,
+        "desvio": 0.0006
+      },
+      {
+        "caracteristica": "Oil_temperature_rms",
+        "queda_media": 0.0131,
+        "desvio": 0.0008
+      },
+      {
+        "caracteristica": "TP3_entropia",
+        "queda_media": 0.0127,
+        "desvio": 0.0011
+      }
+    ],
+    "top10_embaralhado": [
+      {
+        "caracteristica": "H1_cruzamentos",
+        "queda_media": 0.0014,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "Motor_current_energia",
+        "queda_media": 0.001,
+        "desvio": 0.0003
+      },
+      {
+        "caracteristica": "Reservoirs_rms",
+        "queda_media": 0.0009,
+        "desvio": 0.0002
+      },
+      {
+        "caracteristica": "Motor_current_rms",
+        "queda_media": 0.0009,
+        "desvio": 0.0002
+      },
+      {
+        "caracteristica": "Motor_current_media",
+        "queda_media": 0.0008,
+        "desvio": 0.0001
+      },
+      {
+        "caracteristica": "H1_centroide",
+        "queda_media": 0.0008,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "H1_media",
+        "queda_media": 0.0007,
+        "desvio": 0.0005
+      },
+      {
+        "caracteristica": "Oil_temperature_media",
+        "queda_media": 0.0007,
+        "desvio": 0.0001
+      },
+      {
+        "caracteristica": "TP3_media",
+        "queda_media": 0.0007,
+        "desvio": 0.0003
+      },
+      {
+        "caracteristica": "TP3_centroide",
+        "queda_media": 0.0006,
+        "desvio": 0.0
+      }
+    ],
+    "spearman_entre_as_listas": 0.295,
+    "top10_em_comum": 3
+  },
+  "variantes": {
+    "publico": {
+      "principal": {
+        "pr_auc": 0.9561,
+        "pr_auc_reponderada_1pct": 0.708,
+        "roc_auc": 0.9981
+      },
+      "variante_sem_suspeitas": {
+        "pr_auc": 0.9506,
+        "pr_auc_reponderada_1pct": 0.675,
+        "roc_auc": 0.9979
+      },
+      "variante_sem_nivel_oleo": {
+        "pr_auc": 0.9444,
+        "pr_auc_reponderada_1pct": 0.6465,
+        "roc_auc": 0.9975
+      }
+    },
+    "privado": {
+      "principal": {
+        "pr_auc": 0.2848,
+        "pr_auc_reponderada_1pct": 0.5006,
+        "roc_auc": 0.9828
+      },
+      "variante_sem_suspeitas": {
+        "pr_auc": 0.1717,
+        "pr_auc_reponderada_1pct": 0.3437,
+        "roc_auc": 0.9777
+      },
+      "variante_sem_nivel_oleo": {
+        "pr_auc": 0.2474,
+        "pr_auc_reponderada_1pct": 0.4541,
+        "roc_auc": 0.9815
+      }
+    }
+  },
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}

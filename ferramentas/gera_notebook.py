@@ -96,7 +96,7 @@ md("""
 ```
 ROCKET_SAIDA=resultados_reproducao python pipeline.py --config config/rocket.yaml --etapa tudo
 ```
-Etapas: dados → validação (bloco A) → walk-forward (blocos A e B, 5 sementes) → diagnóstico das características suspeitas → variante sem nível do óleo → limiar e desempate → congelamento → avaliação nos testes (com conferência dos hashes).
+Etapas: dados → validação (bloco A) → walk-forward (blocos A e B, 5 sementes) → diagnóstico das características suspeitas → variante sem nível do óleo → limiar e desempate → congelamento → avaliação nos testes (com conferência dos hashes) → generalização e explicabilidade.
 """)
 code(r'''rodar("-W", "ignore", "pipeline.py", "--config", "config/rocket.yaml", "--etapa", "tudo",
       ambiente={"ROCKET_SAIDA": "resultados_reproducao"})''')
@@ -217,6 +217,35 @@ print(dl["aviso"]); print("Dias atípicos (só treino):", dl["dias_atipicos"]); 
 display(pd.DataFrame({(cj, k): {c: x[c] for c in ("evento_detectado", "janelas_de_falha_detectadas", "antecedencia_min",
                                                   "alarmes_falsos_por_dia", "episodios_falsos_por_dia")}
                       for cj, v in dl["conjuntos"].items() for k, x in v.items()}).T)
+''')
+
+md("""
+## Etapa 8 — Generalização e explicabilidade (análise das execuções congeladas)
+**Uma só história:** a explicação apontou características suspeitas de atalho sazonal → removemos e medimos no teste novo → as variantes **desceram** (aula 5, seção 15: "se no teste novo sobe, era atalho") → os z-scores das janelas de maior score mostram o porquê: compressor em carga contínua, sem o ciclo liga-desliga. **Faz sentido físico.**
+""")
+code(r'''
+e8 = RAIZ / "resultados/etapa8_generalizacao_explicacao"
+ex = json.loads((e8 / "explicacao.json").read_text(encoding="utf-8"))
+a = ex["auditoria"]
+print(f"Contaminação do sorteio: {a['contaminacao_media']:.1%} das janelas de validação têm vizinha no ajuste")
+display(pd.DataFrame({k: {"sorteio (vazado)": a["sorteio_reponderada"][k]["media"],
+                          "walk-forward bloco A": a["walkforward_bloco_A_reponderada"][k]["media"],
+                          "walk-forward pior bloco": a["walkforward_nota_pior_bloco"][k]["media"]}
+                      for k in ("random_forest", "isolation_forest")}).T)
+display(pd.DataFrame(ex["variantes"]).T)
+linhas = []
+for k, v in ex["janelas"].items():
+    f = v["fisica"]
+    linhas.append({"janela": k, "início": v["inicio"], "score": v["score"], "em carga na janela": f["janela"]["ciclo_de_trabalho"],
+                   "em carga 2 h antes": f["2h_antes"]["ciclo_de_trabalho"], "partidas 2 h antes": f["2h_antes"]["partidas"],
+                   "3 maiores z": ", ".join(f"{c} ({z})" for c, z in list(v.get("zscores_top10", {}).items())[:3])})
+display(pd.DataFrame(linhas))
+s = ex["sanidade"]
+print(f"Teste de sanidade: maior queda {s['maior_queda']['verdadeiro']} (rótulos verdadeiros) x "
+      f"{s['maior_queda']['embaralhado']} (embaralhados); Spearman {s['spearman_entre_as_listas']}")
+for f in ("auditoria_sorteio_x_walkforward.png", "local_x_honesto.png", "zscores_janelas.png",
+          "fisica_corrente_motor.png", "sanidade_importancia.png"):
+    display(Image(filename=str(e8 / f), width=900))
 ''')
 
 md("""
