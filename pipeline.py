@@ -1240,9 +1240,127 @@ def figuras_etapa8(caminho_cfg: str, r: dict, pasta: Path) -> None:
     fig.tight_layout(); fig.savefig(pasta / "sanidade_importancia.png", dpi=150); plt.close(fig)
 
 
+def _oclusao(m_if, x: pd.Series, mediana: pd.Series, n: int = 10) -> dict:
+    """Importância local: queda do score da janela ao trocar cada característica pela mediana normal."""
+    cols = list(m_if.media_.index)
+    base = x[cols].to_frame().T
+    variantes = pd.concat([base] * len(cols), ignore_index=True)
+    for i, c in enumerate(cols):
+        variantes.loc[i, c] = mediana[c]
+    s0 = float(pontuar(m_if, base)[0])
+    queda = pd.Series(s0 - pontuar(m_if, variantes), index=cols).sort_values(ascending=False)
+    return {"score": round(s0, 4), "top10": {k: round(float(v), 4) for k, v in queda.head(n).items()}}
+
+
+def _comparar_perfis(a: pd.DataFrame, b: pd.DataFrame) -> dict:
+    from scipy.stats import spearmanr
+    j = a.merge(b, on="caracteristica", suffixes=("_real", "_lixo"))
+    return {"spearman": round(float(spearmanr(j["queda_media_real"], j["queda_media_lixo"])[0]), 3),
+            "top10_em_comum": int(len(set(a.head(10)["caracteristica"]) & set(b.head(10)["caracteristica"]))),
+            "top10_real": a.head(10)[["caracteristica", "queda_media", "desvio"]].round(4).to_dict("records"),
+            "top10_lixo": b.head(10)[["caracteristica", "queda_media", "desvio"]].round(4).to_dict("records")}
+
+
+def etapa_sanidade_modelo(caminho_cfg: str) -> dict:
+    """Teste de sanidade da aula 5, seção 14 (PLANO_ETAPA8.md, complemento): modelo real x modelo 'lixo'."""
+    import joblib
+    from sklearn.metrics import average_precision_score
+    cfg = carregar_config(caminho_cfg)
+    res = RAIZ / cfg["saida"]
+    pasta = res / "etapa8_generalizacao_explicacao"
+    cong = json.loads(arquivo_congelado(cfg).read_text(encoding="utf-8"))
+    arq = pasta_modelos(cfg) / cong["modelos"]["principal"]["arquivo"]
+    if sha256(arq) != cong["modelos"]["principal"]["sha256"]:
+        raise SystemExit("hash do modelo principal não confere")
+    m = joblib.load(arq)
+    ex = json.loads((pasta / "explicacao.json").read_text(encoding="utf-8"))
+    cj = conjuntos(caminho_cfg)
+    tr, pv = cj["treino"], cj["privado"]
+    b = cfg["validacao"]["blocos"]["A"]
+    aj, va, _ = separar_ajuste_validacao(tr, b["inicio_validacao"], b["fim_validacao"], cfg["validacao"]["folga_janelas"])
+    rng = np.random.default_rng(0)
+    out = {"aviso": "Complemento do teste de sanidade (aula 5, seção 14); nada substitui o modelo congelado."}
+
+    # 7a) Random Forest do bloco A: real x treinado com y embaralhado
+    rf = treinar("random_forest", tr.X[aj], tr.y[aj], cfg)
+    rf_lixo = treinar("random_forest", tr.X[aj], rng.permutation(tr.y[aj]), cfg)
+    imp_rf = importancia_permutacao(rf, tr.X[va], tr.y[va], 5, cfg["semente"])
+    imp_rf_lixo = importancia_permutacao(rf_lixo, tr.X[va], tr.y[va], 5, cfg["semente"])
+    out["random_forest_bloco_A"] = {
+        "pr_auc_validacao": {"real": round(float(average_precision_score(tr.y[va], pontuar(rf, tr.X[va]))), 4),
+                             "lixo": round(float(average_precision_score(tr.y[va], pontuar(rf_lixo, tr.X[va]))), 4)},
+        **_comparar_perfis(imp_rf, imp_rf_lixo)}
+
+    # 7b) Isolation Forest: real x treinado com cada coluna embaralhada
+    def lixo_de(X_normais: pd.DataFrame):
+        Xp = pd.DataFrame({c: rng.permutation(X_normais[c].to_numpy()) for c in X_normais.columns})
+        return treinar("isolation_forest", Xp, np.zeros(len(Xp), int), cfg)
+    normais_tr = tr.X[tr.y == 0].reset_index(drop=True)
+    if_lixo = lixo_de(normais_tr)
+    normais_a = tr.X[aj & (tr.y == 0)].reset_index(drop=True)
+    m_a = treinar("isolation_forest", tr.X[aj], tr.y[aj], cfg)
+    m_a_lixo = lixo_de(normais_a)
+    imp_if = pd.read_csv(pasta / "importancia_privado_rotulos_verdadeiros.csv")
+    imp_if_lixo = importancia_permutacao(if_lixo, pv.X, pv.y, 5, cfg["semente"])
+    out["isolation_forest_privado"] = {
+        "pr_auc_privado": {"real_congelado": round(float(average_precision_score(pv.y, pontuar(m["if"], pv.X))), 4),
+                           "lixo": round(float(average_precision_score(pv.y, pontuar(if_lixo, pv.X))), 4)},
+        **_comparar_perfis(imp_if, imp_if_lixo)}
+    js = ex["janelas"]
+    janelas = {}
+    for rot, conj, real, lixo, normais in (("F4_privado", pv, m["if"], if_lixo, normais_tr),
+                                          ("F2_maio", tr, m["if"], if_lixo, normais_tr),
+                                          ("alarme_falso_20_05", tr, m_a, m_a_lixo, normais_a)):
+        i = int(np.flatnonzero(conj.inicio == pd.Timestamp(js[rot]["inicio"]))[0])
+        x = conj.X.iloc[i]
+        med = normais.median()
+        oc_r, oc_l = _oclusao(real, x, med), _oclusao(lixo, x, med)
+        z_r, z_l = _zscores(real, x), _zscores(lixo, x)
+        janelas[rot] = {"inicio": js[rot]["inicio"], "zscores_identicos": z_r == z_l,
+                        "oclusao_real": oc_r, "oclusao_lixo": oc_l,
+                        "oclusao_top10_em_comum": len(set(oc_r["top10"]) & set(oc_l["top10"]))}
+    out["janelas"] = janelas
+    out["versoes"] = versoes()
+    (pasta / "sanidade_modelo.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    figuras_sanidade_modelo(out, pasta)
+    return {k: {kk: vv for kk, vv in v.items() if not kk.startswith("top10_")} if isinstance(v, dict) else v
+            for k, v in out.items() if k != "janelas"} | {"janelas": {k: {"zscores_identicos": v["zscores_identicos"],
+            "oclusao_top10_em_comum": v["oclusao_top10_em_comum"], "score_real": v["oclusao_real"]["score"],
+            "score_lixo": v["oclusao_lixo"]["score"]} for k, v in janelas.items()}}
+
+
+def figuras_sanidade_modelo(r: dict, pasta: Path) -> None:
+    os.environ["MPLBACKEND"] = "Agg"
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    AZUL, CINZA = "#2a78d6", "#898781"
+    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.titlelocation": "left",
+                         "axes.titleweight": "bold", "axes.titlesize": 9.5, "font.size": 9})
+    fig, axs = plt.subplots(2, 2, figsize=(12, 7.4))
+    blocos = (("random_forest_bloco_A", "Random Forest, validação de maio", "pr_auc_validacao", ("real", "lixo")),
+              ("isolation_forest_privado", "Isolation Forest, teste privado (F4)", "pr_auc_privado", ("real_congelado", "lixo")))
+    for lin, (chave, nome, campo_pr, (kr, kl)) in enumerate(blocos):
+        d = r[chave]
+        for col, (lista, rot, cor, kp) in enumerate((("top10_real", "modelo real", AZUL, kr),
+                                                     ("top10_lixo", "modelo lixo", CINZA, kl))):
+            ax = axs[lin, col]
+            t = d[lista][::-1]
+            ax.barh(range(len(t)), [x["queda_media"] for x in t], xerr=[x["desvio"] for x in t], color=cor)
+            ax.set_yticks(range(len(t)), [x["caracteristica"] for x in t], fontsize=8)
+            ax.set_title(f"{nome} — {rot} (PR-AUC {d[campo_pr][kp]})")
+            ax.set_xlabel("queda da PR-AUC ao embaralhar a característica")
+        axs[lin, 0].sharex(axs[lin, 1])
+        axs[lin, 1].text(1.0, -0.22, f"Spearman entre os perfis: {d['spearman']} · 10 maiores em comum: {d['top10_em_comum']}",
+                         transform=axs[lin, 1].transAxes, ha="right", fontsize=8.5)
+    fig.suptitle("Teste de sanidade da aula 5, seção 14: com o modelo 'lixo', a explicação muda e a PR-AUC cai",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(); fig.savefig(pasta / "sanidade_modelo_real_x_lixo.png", dpi=150); plt.close(fig)
+
+
 # ------------------------------------------------------------------ um comando + reprodução (etapa 7)
 SEQUENCIA = ("dados", "validacao", "walkforward", "diagnostico", "variante_oleo", "limiar", "congelar", "teste",
-             "explicacao")
+             "explicacao", "sanidade_modelo")
 
 
 def etapa_tudo(caminho_cfg: str) -> dict:
@@ -1337,7 +1455,7 @@ ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": eta
           "simulacao_teste": lambda c: etapa_teste(c, simulacao=True), "teste": etapa_teste,
           "figuras_eventos": etapa_figuras_eventos,
           "diagnostico_limiar": etapa_diagnostico_limiar,
-          "explicacao": etapa_explicacao,
+          "explicacao": etapa_explicacao, "sanidade_modelo": etapa_sanidade_modelo,
           "tudo": etapa_tudo, "comparar_reproducao": etapa_comparar_reproducao}
 
 
