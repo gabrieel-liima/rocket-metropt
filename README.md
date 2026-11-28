@@ -22,3 +22,15 @@ dá os mesmos 0,284 e 0,900. A diferença é das versões, não do método. Deta
 
 Mantivemos o scikit-learn 1.9.1, e não a 1.4.2 do curso, porque a 1.4.2 exige numpy < 2: num Colab novo,
 isso obrigaria a reiniciar a sessão no meio da execução. Mesmo com ela, o 0,851 não se reproduz exatamente.
+
+## Uso de IA
+
+O código foi gerado com apoio de um assistente de IA, sempre conferido contra o material do curso, os
+testes e a revisão do Gabriel, que aprovou cada etapa antes da seguinte (`APROVACOES.md`). Cada commit
+diz o que teve apoio de IA e como foi verificado, e os prompts principais estão em `ia/prompts/`.
+Um erro da IA pego na revisão: o candidato combinado calculava os ranks sobre toda a validação, ou seja,
+usava o futuro. O número vazado (0,744 no bloco A) caiu para 0,477 na versão causal (commit `5c03f7c`).
+Também foram corrigidos um erro de arredondamento que fazia o combinado diferir do Isolation Forest no
+bloco B e uma tentativa de registrar uma aprovação que ainda não tinha acontecido, bloqueada antes do
+commit. Validamos tudo com dados reais: contagens comparadas com as saídas dos notebooks, o próprio
+código da aula 4 rodado para comparação, e o congelamento reproduzido byte a byte.
