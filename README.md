@@ -17,7 +17,8 @@ pytest -q tests/
 ```
 Sem `ROCKET_SAIDA`, o comando recusa rodar de novo, porque a execução oficial (pasta `resultados/`,
 `CONGELADO.json`, avaliação única nos testes no commit `2db81ff`) já existe. Etapas avulsas: `--etapa dados`,
-`validacao`, `walkforward`, `diagnostico`, `variante_oleo`, `limiar`, `congelar`, `teste`.
+`validacao`, `walkforward`, `diagnostico`, `variante_oleo`, `limiar`, `congelar`, `teste`, `explicacao`,
+`sanidade_modelo`.
 
 **Reprodutibilidade, em dois níveis** (`--etapa comparar_reproducao`):
 1. *Modelos equivalentes* (define a reprodução): mesmo vencedor, limiares iguais, scores iguais janela a janela
@@ -26,11 +27,44 @@ Sem `ROCKET_SAIDA`, o comando recusa rodar de novo, porque a execução oficial 
    ponto flutuante muda os últimos bits da média e do desvio guardados no modelo. O arquivo muda, os scores não:
    na execução final no Colab (clonando do GitHub, commit `b96b21c`), a maior diferença de score nas 20989
    janelas dos testes foi **1,11e-16**, e 0 com os dois modelos pontuando as mesmas janelas, com métricas e
-   limiares iguais e sha256 diferente (`notebooks/rocket_metropt_entregue.ipynb`). A simulação de outra CPU
+   limiares iguais e sha256 diferente. O notebook executado no Colab entra como
+`notebooks/rocket_metropt_entregue.ipynb` depois da execução final, que inclui a etapa 8. A simulação de outra CPU
    tinha dado o mesmo número (`resultados/reprodutibilidade/INVESTIGACAO_HASH.md`).
 
 Validação do notebook do zero, num ambiente limpo nesta máquina (Python 3.12): sem erros, e reprodução igual à
 oficial também byte a byte (`notebooks/rocket_metropt_executado_validacao_local.ipynb`).
+
+## Resultado em resumo
+
+Modelo principal: Isolation Forest (300 árvores, só janelas normais), escolhido pela melhor nota no pior
+bloco do walk-forward, critério escrito antes (`CRITERIO.md`). Teste avaliado uma única vez após o
+congelamento; cada teste tem **1 evento**:
+
+| | Público (F3, em 1 evento) | Privado (F4, em 1 evento) |
+|---|---|---|
+| PR-AUC (principal) | 0,956 | 0,285 |
+| Score constante (acaso) | 0,093 | 0,004 |
+| Random Forest do professor (`main.pdf`, C.4) | 0,432 | 0,062 |
+| ROC-AUC (secundária) | 0,998 | 0,983 |
+| Acurácia no limiar / "sempre normal" | 0,9065 / 0,9067 | 0,9962 / 0,9962 |
+| Verdadeiros positivos no limiar congelado | 0 | 0 |
+
+A ordenação se manteve no evento novo, mas o limiar congelado não disparou em nenhum dos dois eventos. A
+análise está em `RELATORIO_GENERALIZACAO.md`.
+
+## Mapa do repositório
+
+- **Código e configuração:** `pipeline.py` (todas as etapas) e `config/rocket.yaml`.
+- **Notebooks:** `notebooks/` (o notebook do Colab e as execuções validadas).
+- **Testes:** `tests/`.
+- **Decisões registradas antes de calcular:** `CRITERIO.md`, `PLANO_ETAPA8.md` e `DIAGNOSTICO_LIMIAR.md`.
+- **Modelo congelado:** `CONGELADO.json` (hashes e limiar).
+- **Resultados:** `resultados/` (uma pasta por etapa; o teste único fica em `resultados/etapa6_teste/`).
+- **Relatório:** `RELATORIO_GENERALIZACAO.md` (generalização, explicabilidade e limitações).
+- **Apresentação:** `slides/rocket_apresentacao_final.pptx`, gerada por `ferramentas/figuras_slides.py` e
+  `ferramentas/preenche_slides.py`.
+- **Preparação para a banca:** `GUIA_DE_ESTUDO.md` (decisões, perguntas com resposta e roteiros).
+- **Processo:** `APROVACOES.md` (a revisão de cada etapa) e `ia/prompts/` (os prompts principais).
 
 ## Versões das bibliotecas e diferença com o curso
 
