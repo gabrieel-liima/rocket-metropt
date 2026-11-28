@@ -1284,11 +1284,19 @@ def etapa_sanidade_modelo(caminho_cfg: str) -> dict:
     # 7a) Random Forest do bloco A: real x treinado com y embaralhado
     rf = treinar("random_forest", tr.X[aj], tr.y[aj], cfg)
     rf_lixo = treinar("random_forest", tr.X[aj], rng.permutation(tr.y[aj]), cfg)
-    imp_rf = importancia_permutacao(rf, tr.X[va], tr.y[va], 5, cfg["semente"])
-    imp_rf_lixo = importancia_permutacao(rf_lixo, tr.X[va], tr.y[va], 5, cfg["semente"])
+    imp_rf = importancia_permutacao(rf, tr.X[va], tr.y[va], 20, cfg["semente"])
+    imp_rf_lixo = importancia_permutacao(rf_lixo, tr.X[va], tr.y[va], 20, cfg["semente"])
+    mdi = pd.DataFrame({"caracteristica": tr.X.columns, "real": rf.feature_importances_, "lixo": rf_lixo.feature_importances_})
+    from scipy.stats import spearmanr
     out["random_forest_bloco_A"] = {
         "pr_auc_validacao": {"real": round(float(average_precision_score(tr.y[va], pontuar(rf, tr.X[va]))), 4),
-                             "lixo": round(float(average_precision_score(tr.y[va], pontuar(rf_lixo, tr.X[va]))), 4)},
+                             "lixo": round(float(average_precision_score(tr.y[va], pontuar(rf_lixo, tr.X[va]))), 4),
+                             "acaso": round(float(tr.y[va].mean()), 4)},
+        "repeticoes_permutacao": 20,
+        "mdi": {"spearman": round(float(spearmanr(mdi["real"], mdi["lixo"])[0]), 3),
+                "top10_em_comum": int(len(set(mdi.nlargest(10, "real")["caracteristica"]) & set(mdi.nlargest(10, "lixo")["caracteristica"]))),
+                "top10_real": mdi.nlargest(10, "real")[["caracteristica", "real"]].round(4).to_dict("records"),
+                "top10_lixo": mdi.nlargest(10, "lixo")[["caracteristica", "lixo"]].round(4).to_dict("records")},
         **_comparar_perfis(imp_rf, imp_rf_lixo)}
 
     # 7b) Isolation Forest: real x treinado com cada coluna embaralhada
@@ -1337,23 +1345,33 @@ def figuras_sanidade_modelo(r: dict, pasta: Path) -> None:
     AZUL, CINZA = "#2a78d6", "#898781"
     plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.titlelocation": "left",
                          "axes.titleweight": "bold", "axes.titlesize": 9.5, "font.size": 9})
-    fig, axs = plt.subplots(2, 2, figsize=(12, 7.4))
-    blocos = (("random_forest_bloco_A", "Random Forest, validação de maio", "pr_auc_validacao", ("real", "lixo")),
-              ("isolation_forest_privado", "Isolation Forest, teste privado (F4)", "pr_auc_privado", ("real_congelado", "lixo")))
-    for lin, (chave, nome, campo_pr, (kr, kl)) in enumerate(blocos):
-        d = r[chave]
-        for col, (lista, rot, cor, kp) in enumerate((("top10_real", "modelo real", AZUL, kr),
-                                                     ("top10_lixo", "modelo lixo", CINZA, kl))):
-            ax = axs[lin, col]
-            t = d[lista][::-1]
-            ax.barh(range(len(t)), [x["queda_media"] for x in t], xerr=[x["desvio"] for x in t], color=cor)
-            ax.set_yticks(range(len(t)), [x["caracteristica"] for x in t], fontsize=8)
-            ax.set_title(f"{nome} — {rot} (PR-AUC {d[campo_pr][kp]})")
-            ax.set_xlabel("queda da PR-AUC ao embaralhar a característica")
-        axs[lin, 0].sharex(axs[lin, 1])
-        axs[lin, 1].text(1.0, -0.22, f"Spearman entre os perfis: {d['spearman']} · 10 maiores em comum: {d['top10_em_comum']}",
-                         transform=axs[lin, 1].transAxes, ha="right", fontsize=8.5)
-    fig.suptitle("Teste de sanidade da aula 5, seção 14: com o modelo 'lixo', a explicação muda e a PR-AUC cai",
+    fig, axs = plt.subplots(2, 2, figsize=(12, 7.6))
+    rf, iff = r["random_forest_bloco_A"], r["isolation_forest_privado"]
+    paineis = (
+        (axs[0, 0], [(x["caracteristica"], x["real"], 0) for x in rf["mdi"]["top10_real"]], AZUL,
+         f"Random Forest real (maio): MDI · PR-AUC {rf['pr_auc_validacao']['real']}", "MDI"),
+        (axs[0, 1], [(x["caracteristica"], x["lixo"], 0) for x in rf["mdi"]["top10_lixo"]], CINZA,
+         f"Random Forest lixo (rótulos embaralhados): MDI · PR-AUC {rf['pr_auc_validacao']['lixo']}", "MDI"),
+        (axs[1, 0], [(x["caracteristica"], x["queda_media"], x["desvio"]) for x in iff["top10_real"]], AZUL,
+         f"Isolation Forest real (privado, F4): permutação · PR-AUC {iff['pr_auc_privado']['real_congelado']}",
+         "queda da PR-AUC ao embaralhar"),
+        (axs[1, 1], [(x["caracteristica"], x["queda_media"], x["desvio"]) for x in iff["top10_lixo"]], CINZA,
+         f"Isolation Forest lixo (colunas embaralhadas): permutação · PR-AUC {iff['pr_auc_privado']['lixo']}",
+         "queda da PR-AUC ao embaralhar"))
+    for ax, dados, cor, tit, xl in paineis:
+        dados = dados[::-1]
+        ax.barh(range(len(dados)), [d[1] for d in dados], xerr=[d[2] for d in dados], color=cor)
+        ax.set_yticks(range(len(dados)), [d[0] for d in dados], fontsize=8)
+        ax.set_title(tit, fontsize=9); ax.set_xlabel(xl)
+    for lin in (0, 1):
+        m = max(axs[lin, 0].get_xlim()[1], axs[lin, 1].get_xlim()[1])
+        axs[lin, 0].set_xlim(0, m); axs[lin, 1].set_xlim(0, m)
+    axs[0, 1].text(1.0, -0.2, f"MDI: Spearman {rf['mdi']['spearman']} · 10 maiores em comum: {rf['mdi']['top10_em_comum']}  |  "
+                   f"permutação: Spearman {rf['spearman']} · em comum: {rf['top10_em_comum']}",
+                   transform=axs[0, 1].transAxes, ha="right", fontsize=8.5)
+    axs[1, 1].text(1.0, -0.2, f"Spearman entre os perfis: {iff['spearman']} · 10 maiores em comum: {iff['top10_em_comum']}",
+                   transform=axs[1, 1].transAxes, ha="right", fontsize=8.5)
+    fig.suptitle("Teste de sanidade (aula 5, seção 14): o Random Forest passa; o Isolation Forest 'lixo' quase empata",
                  x=0.01, ha="left", fontweight="bold")
     fig.tight_layout(); fig.savefig(pasta / "sanidade_modelo_real_x_lixo.png", dpi=150); plt.close(fig)
 

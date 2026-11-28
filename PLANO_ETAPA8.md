@@ -66,3 +66,9 @@ mesmo modelo com os rótulos embaralhados e compare": uma explicação só vale 
 - PR-AUC dos dois no privado (o real é o principal congelado) e importância por permutação global dos dois no
   privado (5 repetições), com Spearman e as 10 maiores em comum.
 - Se as explicações do real e do lixo ficarem parecidas, isso é relatado.
+
+### Ajuste do 7a, antes de rodar de novo
+Para seguir exatamente a aula 5, seção 14: o Random Forest real e o lixo são comparados pela **MDI**
+(`feature_importances_`) e pela **permutação com 20 repetições** (e não 5). Motivo: na primeira execução, com 5
+repetições, as 10 maiores quedas do Random Forest real saíram todas iguais (~0,0011), porque, com 84
+características correlacionadas, embaralhar uma só quase não muda a ordenação. O 7b não muda.

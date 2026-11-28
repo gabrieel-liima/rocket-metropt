@@ -1,0 +1,341 @@
+{
+  "aviso": "Complemento do teste de sanidade (aula 5, seção 14); nada substitui o modelo congelado.",
+  "random_forest_bloco_A": {
+    "pr_auc_validacao": {
+      "real": 0.8982,
+      "lixo": 0.0074
+    },
+    "spearman": -0.044,
+    "top10_em_comum": 2,
+    "top10_real": [
+      {
+        "caracteristica": "DV_pressure_rms",
+        "queda_media": 0.3313,
+        "desvio": 0.0169
+      },
+      {
+        "caracteristica": "DV_pressure_pico_a_pico",
+        "queda_media": 0.3291,
+        "desvio": 0.0482
+      },
+      {
+        "caracteristica": "DV_pressure_media",
+        "queda_media": 0.3195,
+        "desvio": 0.0411
+      },
+      {
+        "caracteristica": "DV_pressure_desvio",
+        "queda_media": 0.3143,
+        "desvio": 0.0321
+      },
+      {
+        "caracteristica": "TP2_rms",
+        "queda_media": 0.3056,
+        "desvio": 0.0444
+      },
+      {
+        "caracteristica": "H1_rms",
+        "queda_media": 0.253,
+        "desvio": 0.0799
+      },
+      {
+        "caracteristica": "Reservoirs_rms",
+        "queda_media": 0.1257,
+        "desvio": 0.0147
+      },
+      {
+        "caracteristica": "DV_pressure_energia",
+        "queda_media": 0.1065,
+        "desvio": 0.018
+      },
+      {
+        "caracteristica": "TP3_rms",
+        "queda_media": 0.0997,
+        "desvio": 0.0136
+      },
+      {
+        "caracteristica": "Reservoirs_media",
+        "queda_media": 0.0988,
+        "desvio": 0.0047
+      }
+    ],
+    "top10_lixo": [
+      {
+        "caracteristica": "Motor_current_assimetria",
+        "queda_media": 0.001,
+        "desvio": 0.0001
+      },
+      {
+        "caracteristica": "TP3_rms",
+        "queda_media": 0.0006,
+        "desvio": 0.0001
+      },
+      {
+        "caracteristica": "TP3_media",
+        "queda_media": 0.0006,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "Reservoirs_media",
+        "queda_media": 0.0005,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "Motor_current_media",
+        "queda_media": 0.0003,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "Motor_current_centroide",
+        "queda_media": 0.0003,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "TP2_entropia",
+        "queda_media": 0.0002,
+        "desvio": 0.0001
+      },
+      {
+        "caracteristica": "H1_freq_dominante",
+        "queda_media": 0.0002,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "H1_assimetria",
+        "queda_media": 0.0002,
+        "desvio": 0.0
+      },
+      {
+        "caracteristica": "TP3_desvio",
+        "queda_media": 0.0002,
+        "desvio": 0.0
+      }
+    ]
+  },
+  "isolation_forest_privado": {
+    "pr_auc_privado": {
+      "real_congelado": 0.2848,
+      "lixo": 0.2718
+    },
+    "spearman": 0.832,
+    "top10_em_comum": 7,
+    "top10_real": [
+      {
+        "caracteristica": "TP2_media",
+        "queda_media": 0.0403,
+        "desvio": 0.001
+      },
+      {
+        "caracteristica": "H1_centroide",
+        "queda_media": 0.029,
+        "desvio": 0.001
+      },
+      {
+        "caracteristica": "H1_cruzamentos",
+        "queda_media": 0.0268,
+        "desvio": 0.0011
+      },
+      {
+        "caracteristica": "H1_fator_crista",
+        "queda_media": 0.0253,
+        "desvio": 0.0013
+      },
+      {
+        "caracteristica": "TP2_rms",
+        "queda_media": 0.0247,
+        "desvio": 0.0011
+      },
+      {
+        "caracteristica": "TP3_centroide",
+        "queda_media": 0.0222,
+        "desvio": 0.0008
+      },
+      {
+        "caracteristica": "Reservoirs_centroide",
+        "queda_media": 0.0157,
+        "desvio": 0.0004
+      },
+      {
+        "caracteristica": "Reservoirs_entropia",
+        "queda_media": 0.0153,
+        "desvio": 0.0006
+      },
+      {
+        "caracteristica": "Oil_temperature_rms",
+        "queda_media": 0.0131,
+        "desvio": 0.0008
+      },
+      {
+        "caracteristica": "TP3_entropia",
+        "queda_media": 0.0127,
+        "desvio": 0.0011
+      }
+    ],
+    "top10_lixo": [
+      {
+        "caracteristica": "H1_rms",
+        "queda_media": 0.062,
+        "desvio": 0.0011
+      },
+      {
+        "caracteristica": "H1_media",
+        "queda_media": 0.0548,
+        "desvio": 0.0009
+      },
+      {
+        "caracteristica": "H1_centroide",
+        "queda_media": 0.0536,
+        "desvio": 0.003
+      },
+      {
+        "caracteristica": "H1_cruzamentos",
+        "queda_media": 0.0521,
+        "desvio": 0.0019
+      },
+      {
+        "caracteristica": "TP2_media",
+        "queda_media": 0.0448,
+        "desvio": 0.0009
+      },
+      {
+        "caracteristica": "TP2_rms",
+        "queda_media": 0.0289,
+        "desvio": 0.0012
+      },
+      {
+        "caracteristica": "Reservoirs_centroide",
+        "queda_media": 0.0282,
+        "desvio": 0.0009
+      },
+      {
+        "caracteristica": "Reservoirs_entropia",
+        "queda_media": 0.0246,
+        "desvio": 0.0016
+      },
+      {
+        "caracteristica": "TP3_centroide",
+        "queda_media": 0.0239,
+        "desvio": 0.0011
+      },
+      {
+        "caracteristica": "Oil_temperature_centroide",
+        "queda_media": 0.0237,
+        "desvio": 0.0007
+      }
+    ]
+  },
+  "janelas": {
+    "F4_privado": {
+      "inicio": "2020-07-15 17:44:19",
+      "zscores_identicos": true,
+      "oclusao_real": {
+        "score": 0.6225,
+        "top10": {
+          "TP3_media": 0.01,
+          "Oil_temperature_centroide": 0.008,
+          "TP3_centroide": 0.008,
+          "H1_centroide": 0.0079,
+          "H1_cruzamentos": 0.0073,
+          "H1_fator_crista": 0.0065,
+          "Reservoirs_centroide": 0.0064,
+          "TP3_freq_dominante": 0.006,
+          "TP2_rms": 0.0059,
+          "Reservoirs_freq_dominante": 0.0053
+        }
+      },
+      "oclusao_lixo": {
+        "score": 0.6177,
+        "top10": {
+          "H1_rms": 0.0121,
+          "H1_media": 0.012,
+          "Oil_temperature_centroide": 0.0117,
+          "TP3_rms": 0.0095,
+          "Reservoirs_centroide": 0.0092,
+          "H1_centroide": 0.0088,
+          "TP2_media": 0.0088,
+          "H1_cruzamentos": 0.0082,
+          "TP3_centroide": 0.0068,
+          "Reservoirs_entropia": 0.0049
+        }
+      },
+      "oclusao_top10_em_comum": 5
+    },
+    "F2_maio": {
+      "inicio": "2020-05-30 04:24:15",
+      "zscores_identicos": true,
+      "oclusao_real": {
+        "score": 0.6471,
+        "top10": {
+          "Oil_temperature_centroide": 0.0093,
+          "H1_freq_dominante": 0.0086,
+          "TP3_freq_dominante": 0.0081,
+          "H1_centroide": 0.0065,
+          "H1_cruzamentos": 0.0057,
+          "Reservoirs_freq_dominante": 0.0054,
+          "TP3_centroide": 0.005,
+          "Motor_current_cruzamentos": 0.005,
+          "DV_pressure_rms": 0.0048,
+          "Reservoirs_centroide": 0.0048
+        }
+      },
+      "oclusao_lixo": {
+        "score": 0.658,
+        "top10": {
+          "H1_cruzamentos": 0.012,
+          "H1_rms": 0.0105,
+          "DV_pressure_media": 0.01,
+          "H1_centroide": 0.0089,
+          "H1_media": 0.0084,
+          "TP2_media": 0.0081,
+          "Reservoirs_centroide": 0.0081,
+          "Oil_temperature_freq_dominante": 0.0077,
+          "TP3_centroide": 0.0075,
+          "H1_freq_dominante": 0.0074
+        }
+      },
+      "oclusao_top10_em_comum": 5
+    },
+    "alarme_falso_20_05": {
+      "inicio": "2020-05-20 02:32:44",
+      "zscores_identicos": true,
+      "oclusao_real": {
+        "score": 0.6632,
+        "top10": {
+          "H1_freq_dominante": 0.0111,
+          "DV_pressure_rms": 0.0093,
+          "H1_cruzamentos": 0.0077,
+          "Motor_current_cruzamentos": 0.0069,
+          "TP3_centroide": 0.0067,
+          "H1_centroide": 0.0066,
+          "Oil_temperature_cruzamentos": 0.0063,
+          "Reservoirs_centroide": 0.0061,
+          "H1_rms": 0.0059,
+          "DV_pressure_media": 0.0057
+        }
+      },
+      "oclusao_lixo": {
+        "score": 0.6835,
+        "top10": {
+          "H1_cruzamentos": 0.0114,
+          "DV_pressure_media": 0.0101,
+          "Reservoirs_centroide": 0.01,
+          "DV_pressure_rms": 0.0099,
+          "H1_rms": 0.0088,
+          "H1_centroide": 0.0084,
+          "H1_freq_dominante": 0.0081,
+          "H1_media": 0.008,
+          "TP3_freq_dominante": 0.0076,
+          "TP3_centroide": 0.0073
+        }
+      },
+      "oclusao_top10_em_comum": 8
+    }
+  },
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}
