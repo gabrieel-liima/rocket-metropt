@@ -25,3 +25,8 @@ tabela com o número que tornou cada característica suspeita; a piora das varia
 (PSI medido em semanas com falha). Decisões: manter a regra; incluir a variante 'sem nível do
 óleo', declarada como posterior à etapa 4. Revisão feita com apoio de um segundo assistente de
 IA; li e decidi.
+
+Etapa 5 — aprovada por gabriel vitorio lima e lima em 28/11/2026. Conferido: limiar só com o treino; desempate pela
+regra v3 (0,893 × 3,035 alarmes falsos/dia); CONGELADO.json com os hashes. Identificado vazamento
+do futuro nos ranks do combinado nas etapas 3 e 4 (corrigido nos documentos; não afeta o
+vencedor). Revisão feita com apoio de um segundo assistente de IA; li e decidi.

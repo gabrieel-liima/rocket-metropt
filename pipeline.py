@@ -313,6 +313,8 @@ def pr_auc_reponderada(y, s, prevalencia_alvo: float) -> float:
 
 
 def ranks(s) -> np.ndarray:
+    """VAZADO, DESCARTADO: o rank dentro do conjunto avaliado compara cada janela com janelas do futuro.
+    Mantido só para reproduzir os números descartados (resultados/*/ERRATA_combinado.md). Não use."""
     return pd.Series(s).rank(pct=True).to_numpy()
 
 
@@ -354,10 +356,13 @@ def walkforward(c: Conjunto, cfg: dict, colunas_if=None, colunas_rf=None, algori
             if rf_treinavel:
                 s_rf = pontuar(treinar("random_forest", c.X.loc[aj, colunas_rf], c.y[aj], k), c.X.loc[va, colunas_rf])
                 scores["random_forest"].append(s_rf)
-                scores["combinado"].append((ranks(s_if) + ranks(s_rf)) / 2)   # média dos ranks
+                # combinado CAUSAL: percentil de cada score em relação às janelas normais do ajuste
+                # (Isolation Forest: no ajuste; Random Forest: out-of-bag), como em modelo_operacional
+                mo = modelo_operacional("combinado", c.X[aj], c.y[aj], k, colunas_if, colunas_rf)
+                scores["combinado"].append(pontuar_operacional(mo, c.X[va]))
             else:
                 scores["random_forest"].append(np.zeros(len(yv)))  # não existiria: score constante
-                scores["combinado"].append(ranks(s_if))           # na operação, só o Isolation Forest
+                scores["combinado"].append(s_if)                  # na operação, só o Isolation Forest
         for alg in algoritmos:
             bruta = [round(metricas(yv, x)["pr_auc"], 4) for x in scores[alg]]
             rep = [round(pr_auc_reponderada(yv, x, alvo), 4) for x in scores[alg]]

@@ -21,7 +21,13 @@ Histórico deste arquivo:
 - Random Forest com `class_weight="balanced"`;
 - **combinado** (incluído na versão 2): média dos ranks percentuais do Isolation Forest e do Random Forest,
   com a mesma semente para os dois. No bloco A usa os dois. No bloco B, onde o Random Forest não pode
-  existir, usa só o Isolation Forest, como seria na operação;
+  existir, usa só o Isolation Forest, como seria na operação.
+  **Correção após a etapa 5 (vazamento encontrado na revisão):** o "rank" calculado dentro de toda a
+  validação compara cada janela com o futuro. O rank válido é **causal**: o percentil de cada score em
+  relação às janelas normais do ajuste (Isolation Forest: scores no ajuste; Random Forest: out-of-bag). No
+  bloco A, o combinado causal tem 0.4768 [0.384–0.605]; o ~~0.7435~~ anterior está vazado e foi
+  descartado. O vencedor não muda: no bloco B o combinado é o próprio Isolation Forest, e no bloco A o
+  Isolation Forest não usa ranks (resultados/etapa3_walkforward/ERRATA_combinado.md);
 - a variante sem as características suspeitas, definida na etapa 4 pela regra abaixo.
 
 ## Blocos de validação (walk-forward, dentro do treino oficial, folga de 1 janela)
