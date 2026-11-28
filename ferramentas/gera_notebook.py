@@ -221,7 +221,7 @@ display(pd.DataFrame({(cj, k): {c: x[c] for c in ("evento_detectado", "janelas_d
 
 md("""
 ## Etapa 8 — Generalização e explicabilidade (análise das execuções congeladas)
-**Uma só história:** a explicação apontou características suspeitas de atalho sazonal → removemos e medimos no teste novo → as variantes **desceram** (aula 5, seção 15: "se no teste novo sobe, era atalho") → os z-scores das janelas de maior score mostram o porquê: compressor em carga contínua, sem o ciclo liga-desliga. **Faz sentido físico.**
+**Uma só história:** a explicação apontou características suspeitas de atalho sazonal → removemos e medimos no teste novo → as variantes **desceram** (aula 5, seção 15: "se no teste novo sobe, era atalho") → os z-scores das janelas de maior score mostram o porquê: compressor em carga contínua, sem o ciclo liga-desliga. **Faz sentido físico.** O teste de sanidade da aula 5, seção 14, passa no Random Forest; no Isolation Forest, um detector "lixo" (colunas embaralhadas) quase empata, e isso é relatado.
 """)
 code(r'''
 e8 = RAIZ / "resultados/etapa8_generalizacao_explicacao"
@@ -240,11 +240,15 @@ for k, v in ex["janelas"].items():
                    "em carga 2 h antes": f["2h_antes"]["ciclo_de_trabalho"], "partidas 2 h antes": f["2h_antes"]["partidas"],
                    "3 maiores z": ", ".join(f"{c} ({z})" for c, z in list(v.get("zscores_top10", {}).items())[:3])})
 display(pd.DataFrame(linhas))
-s = ex["sanidade"]
-print(f"Teste de sanidade: maior queda {s['maior_queda']['verdadeiro']} (rótulos verdadeiros) x "
-      f"{s['maior_queda']['embaralhado']} (embaralhados); Spearman {s['spearman_entre_as_listas']}")
+print("Os z-scores das janelas não usam rótulos: as explicações locais se sustentam pelo teste físico (carga e partidas).")
+sm = json.loads((e8 / "sanidade_modelo.json").read_text(encoding="utf-8"))
+rf_s, if_s = sm["random_forest_bloco_A"], sm["isolation_forest_privado"]
+print(f"Teste de sanidade (aula 5, seção 14) — Random Forest: PR-AUC real {rf_s['pr_auc_validacao']['real']} x lixo "
+      f"{rf_s['pr_auc_validacao']['lixo']}; MDI Spearman {rf_s['mdi']['spearman']} (passa). Isolation Forest: real "
+      f"{if_s['pr_auc_privado']['real_congelado']} x lixo {if_s['pr_auc_privado']['lixo']}; Spearman {if_s['spearman']} "
+      f"(o detector lixo quase empata: relatado)")
 for f in ("auditoria_sorteio_x_walkforward.png", "local_x_honesto.png", "zscores_janelas.png",
-          "fisica_corrente_motor.png", "sanidade_importancia.png"):
+          "fisica_corrente_motor.png", "sanidade_modelo_real_x_lixo.png", "sanidade_importancia.png"):
     display(Image(filename=str(e8 / f), width=900))
 ''')
 

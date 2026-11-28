@@ -123,15 +123,39 @@ Figuras `zscores_janelas.png`, `fisica_corrente_motor.png` e `sanidade_importanc
      altas (centroide e frequência dominante maiores) e o sinal cruza a própria média mais vezes. **Faz sentido
      físico; não é atalho.**
 5. **Um alarme falso explicado: 20/05.** Com o modelo do bloco A (para o qual 20/05 está fora da amostra), a
-   janela de 20/05 02:32 teve score 0,6632, a 4ª maior entre 8022 janelas normais da validação. O perfil é o de
-   um vazamento: carga 100% na janela e 99,4% nas 2 h anteriores, com frequência dominante do H1 em z = 13,72 e
-   pressão DV em z = 10,84. O modelo reagiu ao comportamento físico certo. Ou o 20/05 foi um vazamento não
-   registrado, ou foi uma operação atípica que o imita: um problema do rótulo, não um atalho do modelo.
-6. **Teste de sanidade.** A importância por permutação do principal no privado foi calculada com os rótulos
-   verdadeiros e com os rótulos embaralhados. Com os verdadeiros, a maior queda de PR-AUC é 0,0403 (`TP2_media`,
-   pressão de saída alta e constante, coerente com carga contínua); com os embaralhados, é 0,0014, e a PR-AUC
-   base cai para 0,0124. As listas quase não coincidem (3 das 10 em comum; Spearman 0,295). **A explicação
-   depende dos rótulos: passa no teste de sanidade.**
+   janela de 20/05 02:32 teve score 0,6632, a 4ª maior entre 8022 janelas normais da validação. Ela tem o mesmo
+   perfil físico de um vazamento: 100% em carga na janela e 99,4% nas 2 h anteriores, com 4 partidas. Os maiores
+   z-scores são a frequência dominante do H1 (13,72) e a pressão DV (10,84). Hipótese: vazamento não registrado,
+   **não confirmável sem o registro da empresa**.
+6. **O que sustenta cada tipo de explicação.**
+   - **Os z-scores das janelas não usam rótulos:** são o quanto cada característica da janela se afasta da média
+     das janelas normais, com a média e o desvio guardados no modelo. As explicações locais se sustentam pelo
+     **teste físico** (ciclo de trabalho e partidas do compressor), não pelo teste de sanidade.
+   - **O teste de sanidade vale para a importância global.**
+
+### Teste de sanidade (aula 5, seção 14: "treine o mesmo modelo com os rótulos embaralhados e compare")
+Fonte: `resultados/etapa8_generalizacao_explicacao/sanidade_modelo.json`, figura `sanidade_modelo_real_x_lixo.png`.
+Escolhas registradas antes de calcular (`PLANO_ETAPA8.md`, complemento).
+
+| | Modelo real | Modelo "lixo" | Comparação dos perfis |
+|---|---|---|---|
+| Random Forest, bloco A (lixo: rótulos do ajuste embaralhados), PR-AUC na validação de maio | 0.8982 | 0.0074 (acaso 0.0100) | MDI: Spearman 0,001, 0 das 10 maiores em comum; permutação (20 repetições): Spearman 0,012, 2 em comum |
+| Isolation Forest (lixo: cada coluna das janelas normais embaralhada), PR-AUC no privado (em 1 evento) | 0.2848 | 0.2718 | permutação: Spearman 0,832, 7 das 10 maiores em comum |
+
+- **Random Forest: passa.** Sem rótulos verdadeiros, ele não aprende nada, e a explicação muda por completo: o
+  real usa a pressão DV, o TP2 e o H1 (rms e média); o lixo espalha a importância por características sem relação.
+- **Isolation Forest: não passa no sentido forte, e isso é relatado.** O detector lixo, que só conhece a
+  distribuição de cada característica isolada, quase empata (0.2718 contra 0.2848) e tem uma importância global
+  parecida. As 10 maiores quedas na oclusão das 3 janelas coincidem em 5 (F4), 5 (F2) e 8 (20/05) de 10.
+  Leitura: as janelas de vazamento são extremas **em cada característica isolada**, e o que o Isolation Forest
+  aproveita é sobretudo isso, não a estrutura conjunta entre os sensores. A importância global do Isolation
+  Forest descreve **quais características ficam extremas no vazamento** (uma propriedade dos dados), mais do que
+  algo específico aprendido pelo modelo. Isso é coerente com o complementar 03, seção 3.2, em que o ciclo de
+  trabalho sozinho (0.4365) superou o Isolation Forest com 85 características (0.3362).
+- **Teste complementar (não é o do curso):** com o mesmo modelo congelado, a importância por permutação no
+  privado foi medida com os rótulos verdadeiros e com os rótulos de avaliação embaralhados. A maior queda vai de
+  0,0403 para 0,0014: **a importância medida depende dos rótulos de avaliação.** Esse teste passa quase sempre e
+  prova pouco; por isso não é apresentado como o teste de sanidade (figura `sanidade_importancia.png`).
 
 ## 4. O que tentar e limitações encontradas
 - **Recalibrar a decisão, não a ordenação.** O ranqueamento transferiu; o limiar fixo não. Tentar recalibrar o

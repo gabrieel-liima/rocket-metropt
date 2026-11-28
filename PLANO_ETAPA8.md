@@ -72,3 +72,10 @@ Para seguir exatamente a aula 5, seção 14: o Random Forest real e o lixo são 
 (`feature_importances_`) e pela **permutação com 20 repetições** (e não 5). Motivo: na primeira execução, com 5
 repetições, as 10 maiores quedas do Random Forest real saíram todas iguais (~0,0011), porque, com 84
 características correlacionadas, embaralhar uma só quase não muda a ordenação. O 7b não muda.
+
+### Correção do motivo acima (registrada depois da nova execução)
+O motivo escrito no ajuste do 7a estava errado. As 10 barras "iguais (~0,0011)" do Random Forest real eram um
+**erro da figura**: o eixo x do painel do modelo real foi compartilhado com o do modelo lixo e cortou as barras
+no limite daquele painel. Na nova execução, as quedas do Random Forest real são de ~0,35 (`DV_pressure_pico_a_pico`
+0,3548). A mudança para MDI e 20 repetições continua valendo, porque é o que a aula 5, seção 14, faz; a figura foi
+corrigida (cada linha agora usa o maior dos dois limites).

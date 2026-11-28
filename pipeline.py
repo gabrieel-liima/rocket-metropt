@@ -1228,14 +1228,14 @@ def figuras_etapa8(caminho_cfg: str, r: dict, pasta: Path) -> None:
     s = r["sanidade"]
     fig, axs = plt.subplots(1, 2, figsize=(11, 3.8), sharex=True)
     for ax, chave, tit, cor in ((axs[0], "top10_verdadeiro", "Rótulos verdadeiros", AZUL),
-                                (axs[1], "top10_embaralhado", "Rótulos embaralhados (teste de sanidade)", CINZA)):
+                                (axs[1], "top10_embaralhado", "Rótulos de avaliação embaralhados", CINZA)):
         t = s[chave][::-1]
         ax.barh(range(len(t)), [x["queda_media"] for x in t], xerr=[x["desvio"] for x in t], color=cor)
         ax.set_yticks(range(len(t)), [x["caracteristica"] for x in t], fontsize=8)
         ax.set_title(f"{tit}: PR-AUC base {s['pr_auc_base']['verdadeiro' if cor == AZUL else 'embaralhado']}", fontsize=9.5)
         ax.set_xlabel("queda da PR-AUC ao embaralhar a característica")
-    fig.suptitle(f"Com rótulos embaralhados, a explicação some (maior queda {s['maior_queda']['embaralhado']} contra "
-                 f"{s['maior_queda']['verdadeiro']}; Spearman {s['spearman_entre_as_listas']})",
+    fig.suptitle(f"A importância medida depende dos rótulos de avaliação (mesmo modelo): maior queda "
+                 f"{s['maior_queda']['verdadeiro']} com os verdadeiros, {s['maior_queda']['embaralhado']} com os embaralhados",
                  x=0.01, ha="left", fontweight="bold")
     fig.tight_layout(); fig.savefig(pasta / "sanidade_importancia.png", dpi=150); plt.close(fig)
 
@@ -1366,14 +1366,14 @@ def figuras_sanidade_modelo(r: dict, pasta: Path) -> None:
     for lin in (0, 1):
         m = max(axs[lin, 0].get_xlim()[1], axs[lin, 1].get_xlim()[1])
         axs[lin, 0].set_xlim(0, m); axs[lin, 1].set_xlim(0, m)
-    axs[0, 1].text(1.0, -0.2, f"MDI: Spearman {rf['mdi']['spearman']} · 10 maiores em comum: {rf['mdi']['top10_em_comum']}  |  "
+    axs[0, 1].text(1.0, -0.3, f"MDI: Spearman {rf['mdi']['spearman']} · 10 maiores em comum: {rf['mdi']['top10_em_comum']}  |  "
                    f"permutação: Spearman {rf['spearman']} · em comum: {rf['top10_em_comum']}",
                    transform=axs[0, 1].transAxes, ha="right", fontsize=8.5)
-    axs[1, 1].text(1.0, -0.2, f"Spearman entre os perfis: {iff['spearman']} · 10 maiores em comum: {iff['top10_em_comum']}",
+    axs[1, 1].text(1.0, -0.3, f"Spearman entre os perfis: {iff['spearman']} · 10 maiores em comum: {iff['top10_em_comum']}",
                    transform=axs[1, 1].transAxes, ha="right", fontsize=8.5)
     fig.suptitle("Teste de sanidade (aula 5, seção 14): o Random Forest passa; o Isolation Forest 'lixo' quase empata",
                  x=0.01, ha="left", fontweight="bold")
-    fig.tight_layout(); fig.savefig(pasta / "sanidade_modelo_real_x_lixo.png", dpi=150); plt.close(fig)
+    fig.tight_layout(h_pad=3.5); fig.savefig(pasta / "sanidade_modelo_real_x_lixo.png", dpi=150); plt.close(fig)
 
 
 # ------------------------------------------------------------------ um comando + reprodução (etapa 7)

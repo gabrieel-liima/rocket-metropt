@@ -3,72 +3,162 @@
   "random_forest_bloco_A": {
     "pr_auc_validacao": {
       "real": 0.8982,
-      "lixo": 0.0074
+      "lixo": 0.0074,
+      "acaso": 0.01
     },
-    "spearman": -0.044,
+    "repeticoes_permutacao": 20,
+    "mdi": {
+      "spearman": 0.001,
+      "top10_em_comum": 0,
+      "top10_real": [
+        {
+          "caracteristica": "H1_rms",
+          "real": 0.1099
+        },
+        {
+          "caracteristica": "DV_pressure_rms",
+          "real": 0.095
+        },
+        {
+          "caracteristica": "DV_pressure_media",
+          "real": 0.0913
+        },
+        {
+          "caracteristica": "TP2_rms",
+          "real": 0.0818
+        },
+        {
+          "caracteristica": "TP2_media",
+          "real": 0.0674
+        },
+        {
+          "caracteristica": "H1_centroide",
+          "real": 0.0487
+        },
+        {
+          "caracteristica": "Motor_current_rms",
+          "real": 0.0485
+        },
+        {
+          "caracteristica": "Motor_current_media",
+          "real": 0.0416
+        },
+        {
+          "caracteristica": "H1_media",
+          "real": 0.0411
+        },
+        {
+          "caracteristica": "Oil_temperature_rms",
+          "real": 0.0372
+        }
+      ],
+      "top10_lixo": [
+        {
+          "caracteristica": "Oil_temperature_assimetria",
+          "lixo": 0.0221
+        },
+        {
+          "caracteristica": "TP2_entropia",
+          "lixo": 0.0215
+        },
+        {
+          "caracteristica": "Motor_current_curtose",
+          "lixo": 0.0198
+        },
+        {
+          "caracteristica": "Oil_temperature_curtose",
+          "lixo": 0.0197
+        },
+        {
+          "caracteristica": "Oil_temperature_centroide",
+          "lixo": 0.0196
+        },
+        {
+          "caracteristica": "TP2_centroide",
+          "lixo": 0.0187
+        },
+        {
+          "caracteristica": "Motor_current_assimetria",
+          "lixo": 0.018
+        },
+        {
+          "caracteristica": "DV_pressure_centroide",
+          "lixo": 0.0174
+        },
+        {
+          "caracteristica": "DV_pressure_curtose",
+          "lixo": 0.0169
+        },
+        {
+          "caracteristica": "Motor_current_entropia",
+          "lixo": 0.0166
+        }
+      ]
+    },
+    "spearman": 0.012,
     "top10_em_comum": 2,
     "top10_real": [
       {
-        "caracteristica": "DV_pressure_rms",
-        "queda_media": 0.3313,
-        "desvio": 0.0169
-      },
-      {
         "caracteristica": "DV_pressure_pico_a_pico",
-        "queda_media": 0.3291,
-        "desvio": 0.0482
+        "queda_media": 0.3548,
+        "desvio": 0.0331
       },
       {
         "caracteristica": "DV_pressure_media",
-        "queda_media": 0.3195,
-        "desvio": 0.0411
+        "queda_media": 0.3527,
+        "desvio": 0.0473
       },
       {
-        "caracteristica": "DV_pressure_desvio",
-        "queda_media": 0.3143,
-        "desvio": 0.0321
+        "caracteristica": "DV_pressure_rms",
+        "queda_media": 0.3462,
+        "desvio": 0.0418
       },
       {
         "caracteristica": "TP2_rms",
-        "queda_media": 0.3056,
-        "desvio": 0.0444
+        "queda_media": 0.3082,
+        "desvio": 0.0337
+      },
+      {
+        "caracteristica": "DV_pressure_desvio",
+        "queda_media": 0.2828,
+        "desvio": 0.0351
       },
       {
         "caracteristica": "H1_rms",
-        "queda_media": 0.253,
-        "desvio": 0.0799
+        "queda_media": 0.2572,
+        "desvio": 0.0406
       },
       {
         "caracteristica": "Reservoirs_rms",
-        "queda_media": 0.1257,
-        "desvio": 0.0147
-      },
-      {
-        "caracteristica": "DV_pressure_energia",
-        "queda_media": 0.1065,
-        "desvio": 0.018
+        "queda_media": 0.1292,
+        "desvio": 0.0304
       },
       {
         "caracteristica": "TP3_rms",
-        "queda_media": 0.0997,
-        "desvio": 0.0136
+        "queda_media": 0.1049,
+        "desvio": 0.0253
       },
       {
         "caracteristica": "Reservoirs_media",
-        "queda_media": 0.0988,
-        "desvio": 0.0047
+        "queda_media": 0.0986,
+        "desvio": 0.0196
+      },
+      {
+        "caracteristica": "DV_pressure_energia",
+        "queda_media": 0.0907,
+        "desvio": 0.0183
       }
     ],
     "top10_lixo": [
       {
         "caracteristica": "Motor_current_assimetria",
-        "queda_media": 0.001,
-        "desvio": 0.0001
+        "queda_media": 0.0011,
+        "desvio": 0.0
       },
       {
         "caracteristica": "TP3_rms",
         "queda_media": 0.0006,
-        "desvio": 0.0001
+        "desvio": 0.0
       },
       {
         "caracteristica": "TP3_media",
@@ -92,8 +182,8 @@
       },
       {
         "caracteristica": "TP2_entropia",
-        "queda_media": 0.0002,
-        "desvio": 0.0001
+        "queda_media": 0.0003,
+        "desvio": 0.0
       },
       {
         "caracteristica": "H1_freq_dominante",
@@ -106,7 +196,7 @@
         "desvio": 0.0
       },
       {
-        "caracteristica": "TP3_desvio",
+        "caracteristica": "Reservoirs_fator_crista",
         "queda_media": 0.0002,
         "desvio": 0.0
       }
