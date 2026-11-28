@@ -490,6 +490,29 @@ def etapa_diagnostico(caminho_cfg: str) -> dict:
     return saida
 
 
+def colunas_sem(c: Conjunto, cfg: dict, alvo_col: str, limite: float) -> tuple[list, list]:
+    """Remove `alvo_col` e as quase cópias (|corr| > limite) nas janelas normais do ajuste do bloco A."""
+    b = cfg["validacao"]["blocos"]["A"]
+    aj, _, _ = separar_ajuste_validacao(c, b["inicio_validacao"], b["fim_validacao"], cfg["validacao"]["folga_janelas"])
+    corr = c.X[aj & (c.y == 0)].corr().abs()[alvo_col]
+    fora = sorted(set(corr.index[corr > limite]) | {alvo_col})
+    return [x for x in c.X.columns if x not in fora], fora
+
+
+def etapa_variante_oleo(caminho_cfg: str) -> dict:
+    """Variante 'sem nível do óleo' (adendo do CRITERIO.md após a etapa 4)."""
+    cfg = carregar_config(caminho_cfg)
+    c = conjuntos(caminho_cfg)["treino"]
+    cols, fora = colunas_sem(c, cfg, "Oil_temperature_media", cfg["diagnostico"]["correlacao_max"])
+    r = walkforward(c, cfg, colunas_if=cols, colunas_rf=cols)["resultados"]
+    saida = {"removidas": fora, "n_caracteristicas": len(cols),
+             "isolation_forest_sem_nivel_oleo": r["isolation_forest"], "combinado_sem_nivel_oleo": r["combinado"],
+             "versoes": versoes()}
+    pasta = RAIZ / cfg["saida"] / "etapa4_diagnostico"
+    (pasta / "variante_sem_nivel_oleo.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    return saida
+
+
 def versoes() -> dict:
     import scipy
     import sklearn
@@ -498,7 +521,8 @@ def versoes() -> dict:
 
 
 ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao, "walkforward": etapa_walkforward,
-          "diagnostico": etapa_diagnostico}
+          "diagnostico": etapa_diagnostico,
+          "variante_oleo": etapa_variante_oleo}
 
 
 def main(argv=None):

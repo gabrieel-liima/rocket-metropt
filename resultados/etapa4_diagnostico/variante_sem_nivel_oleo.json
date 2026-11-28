@@ -1,0 +1,160 @@
+{
+  "removidas": [
+    "Oil_temperature_media",
+    "Oil_temperature_rms"
+  ],
+  "n_caracteristicas": 82,
+  "isolation_forest_sem_nivel_oleo": {
+    "A": {
+      "treinavel": true,
+      "observacao": "",
+      "bruta": {
+        "por_semente": [
+          0.2248,
+          0.3341,
+          0.3742,
+          0.3181,
+          0.2546
+        ],
+        "media": 0.3012,
+        "min": 0.2248,
+        "max": 0.3742
+      },
+      "reponderada": {
+        "por_semente": [
+          0.2248,
+          0.3342,
+          0.3743,
+          0.3182,
+          0.2547
+        ],
+        "media": 0.3012,
+        "min": 0.2248,
+        "max": 0.3743
+      },
+      "lift": 30.1
+    },
+    "B": {
+      "treinavel": true,
+      "observacao": "",
+      "bruta": {
+        "por_semente": [
+          0.5522,
+          0.5432,
+          0.5373,
+          0.592,
+          0.5082
+        ],
+        "media": 0.5466,
+        "min": 0.5082,
+        "max": 0.592
+      },
+      "reponderada": {
+        "por_semente": [
+          0.2158,
+          0.2099,
+          0.2063,
+          0.2455,
+          0.1892
+        ],
+        "media": 0.2133,
+        "min": 0.1892,
+        "max": 0.2455
+      },
+      "lift": 12.5
+    },
+    "nota_pior_bloco": {
+      "bloco": "B",
+      "por_semente": [
+        0.2158,
+        0.2099,
+        0.2063,
+        0.2455,
+        0.1892
+      ],
+      "media": 0.2133,
+      "min": 0.1892,
+      "max": 0.2455
+    }
+  },
+  "combinado_sem_nivel_oleo": {
+    "A": {
+      "treinavel": true,
+      "observacao": "",
+      "bruta": {
+        "por_semente": [
+          0.6703,
+          0.8088,
+          0.8034,
+          0.7507,
+          0.7353
+        ],
+        "media": 0.7537,
+        "min": 0.6703,
+        "max": 0.8088
+      },
+      "reponderada": {
+        "por_semente": [
+          0.6703,
+          0.8088,
+          0.8034,
+          0.7507,
+          0.7354
+        ],
+        "media": 0.7537,
+        "min": 0.6703,
+        "max": 0.8088
+      },
+      "lift": 75.4
+    },
+    "B": {
+      "treinavel": false,
+      "observacao": "só o Isolation Forest",
+      "bruta": {
+        "por_semente": [
+          0.5522,
+          0.5432,
+          0.5373,
+          0.592,
+          0.5082
+        ],
+        "media": 0.5466,
+        "min": 0.5082,
+        "max": 0.592
+      },
+      "reponderada": {
+        "por_semente": [
+          0.2158,
+          0.2099,
+          0.2063,
+          0.2455,
+          0.1892
+        ],
+        "media": 0.2133,
+        "min": 0.1892,
+        "max": 0.2455
+      },
+      "lift": 12.5
+    },
+    "nota_pior_bloco": {
+      "bloco": "B",
+      "por_semente": [
+        0.2158,
+        0.2099,
+        0.2063,
+        0.2455,
+        0.1892
+      ],
+      "media": 0.2133,
+      "min": 0.1892,
+      "max": 0.2455
+    }
+  },
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  }
+}
