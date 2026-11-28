@@ -172,6 +172,70 @@ def conjuntos(caminho_cfg: str | Path) -> dict[str, Conjunto]:
     return {n: preparar(p, cfg, n) for n, p in (("treino", treino), ("publico", publico), ("privado", privado))}
 
 
+# ------------------------------------------------------------------ validação temporal com folga
+def separar_ajuste_validacao(c: Conjunto, inicio_val: str, fim_val: str, folga: int):
+    """Divide as janelas do TREINO oficial em ajuste (passado) e validação (futuro), sem sorteio.
+
+    Devolve duas máscaras booleanas sobre as janelas de `c`.
+    """
+    inicio_val, fim_val = pd.Timestamp(inicio_val), pd.Timestamp(fim_val)
+    # 1) Validação: as janelas que COMEÇAM dentro do período de validação.
+    validacao = np.asarray((c.inicio >= inicio_val) & (c.inicio < fim_val))
+    if not validacao.any():
+        raise SystemExit(f"Nenhuma janela de validação entre {inicio_val} e {fim_val}")
+    primeira_val = int(np.argmax(validacao))          # índice da primeira janela de validação
+    # 2) Ajuste: só as janelas ANTES da validação, descontada a folga.
+    #    Com 60 leituras e passo 30, a janela imediatamente anterior à primeira de validação
+    #    compartilha 30 leituras com ela. A folga de g = 1 janela a descarta.
+    ajuste = np.arange(len(c.y)) < primeira_val - folga
+    # 3) Conferência: quantas janelas de ajuste terminam depois do início da primeira de validação
+    #    (ou seja, compartilham leituras com ela). Com a folga certa, tem de ser zero.
+    sobrepostas = int((c.fim[ajuste] >= c.inicio[primeira_val]).sum())
+    if folga >= 1:
+        assert sobrepostas == 0, "ajuste e validação compartilham leituras"
+    return ajuste, validacao, sobrepostas
+
+
+# ------------------------------------------------------------------ modelos
+def treinar(algoritmo: str, X: pd.DataFrame, y: np.ndarray, cfg: dict):
+    from sklearn.ensemble import IsolationForest, RandomForestClassifier
+    semente = cfg["semente"]
+    if algoritmo == "constante":
+        return {"tipo": "constante"}
+    if algoritmo == "isolation_forest":
+        normal = X[y == 0]                                  # só janelas NORMAIS do ajuste
+        media, desvio = normal.mean(), normal.std().replace(0, 1)
+        m = IsolationForest(random_state=semente, n_jobs=-1, **cfg["modelos"]["isolation_forest"])
+        m.fit((normal - media) / desvio)
+        m.media_, m.desvio_ = media, desvio                 # padronização aprendida só no ajuste
+        return m
+    if algoritmo == "random_forest":
+        return RandomForestClassifier(random_state=semente, n_jobs=-1, **cfg["modelos"]["random_forest"]).fit(X, y)
+    raise SystemExit(f"algoritmo desconhecido: {algoritmo}")
+
+
+def pontuar(modelo, X: pd.DataFrame) -> np.ndarray:
+    """Score maior = mais suspeito de falha."""
+    if isinstance(modelo, dict) and modelo.get("tipo") == "constante":
+        return np.zeros(len(X))
+    if hasattr(modelo, "media_"):
+        return -modelo.score_samples((X - modelo.media_) / modelo.desvio_)
+    return modelo.predict_proba(X)[:, 1]
+
+
+def metricas(y, s, precisao_alvo: float = 0.8) -> dict:
+    """As métricas do placar: PR-AUC, F1 no melhor limiar, revocação com precisão >= 80%."""
+    from sklearn.metrics import average_precision_score, precision_recall_curve
+    pr_auc = float(average_precision_score(y, s))
+    p, r, _ = precision_recall_curve(y, s)
+    p, r = p[:-1], r[:-1]
+    f1 = np.where(p + r > 0, 2 * p * r / (p + r + 1e-12), 0.0)
+    cand = r[p >= precisao_alvo]
+    return {"pr_auc": round(pr_auc, 4), "f1_melhor_limiar": round(float(f1.max()), 4),
+            "recall_em_precisao_80": round(float(cand.max()) if len(cand) else 0.0, 4),
+            "prevalencia": round(float(np.mean(y)), 4)}
+
+
 # ------------------------------------------------------------------ submissão
 def validar_submissao(sub: pd.DataFrame, ids_esperados) -> None:
     """Regras de formato do placar do curso (aula 3 seção 9 / aula 5)."""
@@ -217,6 +281,28 @@ def etapa_dados(caminho_cfg: str) -> dict:
     return resumo
 
 
+def etapa_validacao(caminho_cfg: str) -> dict:
+    """Etapa 2: os três modelos no bloco A, com e sem folga (sem folga = exatamente a aula 4, seção 7)."""
+    cfg = carregar_config(caminho_cfg)
+    c = conjuntos(caminho_cfg)["treino"]
+    bloco = cfg["validacao"]["blocos"]["A"]
+    saida = {"bloco": "A", "versoes": versoes(), "resultados": {}}
+    for rotulo, folga in (("sem_folga_como_aula4", 0), ("com_folga", cfg["validacao"]["folga_janelas"])):
+        aj, va, sobrepostas = separar_ajuste_validacao(c, bloco["inicio_validacao"], bloco["fim_validacao"], folga)
+        linha = {"janelas_ajuste": int(aj.sum()), "falhas_ajuste": int(c.y[aj].sum()),
+                 "janelas_ajuste_que_compartilham_leituras_com_a_validacao": sobrepostas,
+                 "janelas_validacao": int(va.sum()), "falhas_validacao": int(c.y[va].sum()), "modelos": {}}
+        for alg in ("constante", "isolation_forest", "random_forest"):
+            t0 = time.time()
+            s = pontuar(treinar(alg, c.X[aj], c.y[aj], cfg), c.X[va])
+            linha["modelos"][alg] = {**metricas(c.y[va], s), "segundos": round(time.time() - t0, 1)}
+        saida["resultados"][rotulo] = linha
+    pasta = RAIZ / cfg["saida"] / "etapa2_validacao"
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "validacao_bloco_A.json").write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
+    return saida
+
+
 def versoes() -> dict:
     import scipy
     import sklearn
@@ -224,7 +310,7 @@ def versoes() -> dict:
             "scipy": scipy.__version__, "scikit-learn": sklearn.__version__}
 
 
-ETAPAS = {"dados": etapa_dados}
+ETAPAS = {"dados": etapa_dados, "validacao": etapa_validacao}
 
 
 def main(argv=None):

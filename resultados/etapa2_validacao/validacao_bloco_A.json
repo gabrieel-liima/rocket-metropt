@@ -1,0 +1,72 @@
+{
+  "bloco": "A",
+  "versoes": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "resultados": {
+    "sem_folga_como_aula4": {
+      "janelas_ajuste": 21468,
+      "falhas_ajuste": 290,
+      "janelas_ajuste_que_compartilham_leituras_com_a_validacao": 1,
+      "janelas_validacao": 8103,
+      "falhas_validacao": 81,
+      "modelos": {
+        "constante": {
+          "pr_auc": 0.01,
+          "f1_melhor_limiar": 0.0198,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.01,
+          "segundos": 0.1
+        },
+        "isolation_forest": {
+          "pr_auc": 0.2843,
+          "f1_melhor_limiar": 0.4414,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.01,
+          "segundos": 0.7
+        },
+        "random_forest": {
+          "pr_auc": 0.9,
+          "f1_melhor_limiar": 0.9272,
+          "recall_em_precisao_80": 0.8642,
+          "prevalencia": 0.01,
+          "segundos": 3.7
+        }
+      }
+    },
+    "com_folga": {
+      "janelas_ajuste": 21467,
+      "falhas_ajuste": 290,
+      "janelas_ajuste_que_compartilham_leituras_com_a_validacao": 0,
+      "janelas_validacao": 8103,
+      "falhas_validacao": 81,
+      "modelos": {
+        "constante": {
+          "pr_auc": 0.01,
+          "f1_melhor_limiar": 0.0198,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.01,
+          "segundos": 0.0
+        },
+        "isolation_forest": {
+          "pr_auc": 0.3536,
+          "f1_melhor_limiar": 0.4785,
+          "recall_em_precisao_80": 0.0,
+          "prevalencia": 0.01,
+          "segundos": 0.7
+        },
+        "random_forest": {
+          "pr_auc": 0.8982,
+          "f1_melhor_limiar": 0.9272,
+          "recall_em_precisao_80": 0.8765,
+          "prevalencia": 0.01,
+          "segundos": 3.8
+        }
+      }
+    }
+  }
+}

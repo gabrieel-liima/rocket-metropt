@@ -27,5 +27,17 @@ janelas:
   passo: 30
   fs_hz: 0.1
 
+# Validação dentro do treino oficial (nunca toca nos testes).
+# Bloco A = a validação das aulas 3 a 5: ajuste até 30/04, validação de 01/05 a 04/06 (evento F2).
+validacao:
+  folga_janelas: 1          # g = ceil(L/S) - 1 = ceil(60/30) - 1 (aula 5, seção 6)
+  blocos:
+    A: {inicio_validacao: "2020-05-01", fim_validacao: "2020-06-05"}
+
+# Modelos, com os mesmos hiperparâmetros da aula 4, seção 7.
+modelos:
+  isolation_forest: {n_estimators: 300}
+  random_forest: {n_estimators: 300, min_samples_leaf: 2, class_weight: balanced}
+
 semente: 42
 saida: resultados
