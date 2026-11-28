@@ -14,3 +14,8 @@ assistente de IA, usado como revisor; li o resultado e a explicação antes de a
 Etapa 3 — revisada por gabriel vitorio lima e lima em 28/11/2026. Conferido: blocos e contagens; decisão de manter o
 scikit-learn 1.9.1 (Colab sem reinício). Pedidas correções no critério: prevalência e modelo
 combinado. Revisão feita com apoio de um segundo assistente de IA; li e decidi.
+
+Etapa 3 (critério v2) — aprovada por gabriel vitorio lima e lima em 28/11/2026. Conferido: reponderação para 1%
+conforme a aula 5, seção 3 (a sugestão do revisor de usar o lift estava errada e foi corrigida);
+empate estrutural entre Isolation Forest e combinado; regra mantida sem favorecer nenhum dos dois.
+Revisão feita com apoio de um segundo assistente de IA; li e decidi.

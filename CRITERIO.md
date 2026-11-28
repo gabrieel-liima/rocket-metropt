@@ -5,10 +5,13 @@ depois do congelamento (etapa 6).
 
 Histórico deste arquivo:
 - **Versão 1** (commit 985285a): registrada antes da etapa 3.
-- **Versão 2** (este texto): registrada **depois de vermos a etapa 3** e antes de calcular qualquer número
+- **Versão 2**: registrada **depois de vermos a etapa 3** e antes de calcular qualquer número
   novo, a pedido da revisão do Gabriel. Mudanças: (a) a PR-AUC de cada bloco passa a ser reponderada para
   uma prevalência comum; (b) entra o candidato combinado (média dos ranks), seguindo a aula 5, seção 18.1,
   lição 1 ("combine scores"), e o exercício 12. O público e o privado continuam intocados.
+- **Versão 3** (este texto): registrada depois da tabela do critério v2 e antes da etapa 4, a pedido da
+  revisão do Gabriel. Detalha a medida do desempate (alarmes falsos por dia; na prática, o bloco A decide) e
+  para qual modelo a variante é construída.
 
 ## Candidatos
 - score constante (linha de base trivial);
@@ -43,16 +46,20 @@ Histórico deste arquivo:
 ## Escolha
 - Vence o candidato de maior nota (pior bloco, reponderado).
 - **Empate:** as faixas mínimo–máximo do pior bloco dos dois candidatos se sobrepõem. Nesse caso vence o
-  que dispara menos alarmes falsos na validação (média dos dois blocos) com o limiar da etapa 5 (quantil
-  99,9% dos scores normais de referência).
+  que dispara menos alarmes falsos na validação com o limiar da etapa 5 (quantil 99,9% dos scores normais
+  de referência).
+- **Como se mede o desempate (versão 3):** alarmes falsos **por dia** (janelas normais acima do limiar ÷
+  dias da validação), em cada um dos dois blocos, média de 5 sementes; vale a média dos dois blocos. No
+  empate entre o Isolation Forest e o combinado, os dois são idênticos no bloco B. **Na prática, o bloco A
+  decide.**
 - Se nenhum candidato superar o score constante no pior bloco, isso é relatado como resultado, e o
   candidato de maior média entre os blocos é o escolhido.
 
 ## Regra das características suspeitas (etapa 4, registrada antes de rodar)
 Só dados do treino oficial; nada dos testes.
-1. **Modelo diagnosticado:** o componente do candidato vencedor que existe nos dois blocos, o Isolation
-   Forest (se o vencedor for o Random Forest, o próprio Random Forest, no bloco A). Treinado com a semente
-   42 e o ajuste de cada bloco.
+1. **Modelos diagnosticados:** o Isolation Forest, nos blocos A e B, e o Random Forest, só no bloco A
+   (o único em que ele existe). Os dois são treinados com a semente 42 e o ajuste de cada bloco. Como o
+   desempate só acontece na etapa 5, os dois diagnósticos são feitos agora (versão 3).
 2. **Importância por permutação** na validação de cada bloco: queda da PR-AUC ao embaralhar cada uma das
    84 características, 5 repetições. "Importante" = queda média maior que 2 desvios das repetições e entre
    as 10 maiores do bloco.
@@ -61,9 +68,18 @@ Só dados do treino oficial; nada dos testes.
    maior PSI semanal dela dentro do próprio período de ajuste. "Deriva" = alguma semana da validação acima
    desse teto.
 4. **Suspeita** = importante **e** com deriva, em pelo menos um dos blocos.
-5. **Variante** = o candidato vencedor sem as características suspeitas e sem as que têm correlação
-   absoluta acima de 0,95 com elas nas janelas normais do ajuste (senão, uma cópia quase idêntica
+5. **Variante** = o modelo sem as características suspeitas e sem as que têm correlação absoluta acima
+   de 0,95 com elas, nas janelas normais do ajuste do bloco A (senão, uma cópia quase idêntica
    substituiria a que foi removida).
+   **Para qual modelo (versão 3):** a variante é construída para o modelo que vencer o desempate da
+   etapa 5.
+   - Se vencer o Isolation Forest, as características saem dele.
+   - Se vencer o combinado, saem do Isolation Forest dentro dele, e também do Random Forest dentro dele se
+     a regra as apontar no Random Forest.
+
+   Para não precisar calcular nada depois do desempate, as duas variantes possíveis (Isolation Forest sem
+   as suspeitas, e combinado sem as suspeitas) são medidas na etapa 4, pelo mesmo walk-forward. Na etapa 5,
+   só a do vencedor segue adiante.
 6. Os z-scores dos alarmes falsos de maio servem de evidência complementar, descrita no relatório; não
    entram na regra.
 7. Se nenhuma característica for suspeita, isso é relatado, e não há variante.
